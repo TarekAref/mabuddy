@@ -1,4 +1,4 @@
-# AI Semester Mentor: demo spec
+# MaBuddy: demo spec
 
 ## Goal
 A student uploads a syllabus, the AI (IBM Granite) finds every deadline, the

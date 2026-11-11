@@ -1,6 +1,6 @@
-# AI Semester Mentor
+# MaBuddy
 
-An AI mentor that turns a student's syllabus into quests in their own block
+MaBuddy (my buddy) is an AI mentor that turns a student's syllabus into quests in their own block
 world. Built for the IBM AI for Good Challenge with IBM Bob and IBM Granite.
 
 ## Run it on your computer

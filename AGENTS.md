@@ -8,7 +8,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Project rules (AI Semester Mentor)
+## Project rules (MaBuddy)
 
 - Read `docs/SPEC.md` first. Build only what the current task asks for.
 - Look up a Next.js guide in `node_modules/next/dist/docs/` only for the specific API you are about to use, not the whole folder.

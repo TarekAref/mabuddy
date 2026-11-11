@@ -1,0 +1,7 @@
+# Files IBM Bob must never read
+.env
+.env.local
+.env.*.local
+
+# Build output Bob does not need (saves Bobcoins)
+.next/

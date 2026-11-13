@@ -32,6 +32,11 @@ Blackboard for due dates". So:
 - Plain code (not AI) converts week numbers into real due dates.
 - Relative deadlines (example: "by the 10% mark") are shown as a note for the
   student to fill in.
+- The syllabus calendar may be a generic template (example: 8 units listed for
+  a 16-week course). If the number of weeks doesn't match the course dates,
+  ask the student instead of guessing.
+- Let the student paste their LMS weekly schedule (Blackboard, Canvas), which
+  is usually the most accurate source of due dates.
 
 ## Rules
 - The student confirms every AI-extracted deadline before it is saved.

@@ -38,6 +38,17 @@ Blackboard for due dates". So:
 - Let the student paste their LMS weekly schedule (Blackboard, Canvas), which
   is usually the most accurate source of due dates.
 
+## Guardrails around the AI (learned from testing Granite on a real syllabus)
+Testing showed the AI can invent a date even when told not to, skip fields,
+and miss a schedule mismatch. So plain code (not AI) checks every answer:
+1. Date check: if an AI `due_date` does not appear in the syllabus text, set it
+   to null and mark the item "needs a date - please check".
+2. Format check: request structured JSON output (JSON schema) from the model,
+   then validate it in code and fill missing optional fields with null.
+3. Mismatch check: compare the course length in weeks (from the course dates)
+   with the highest `week` the AI found; if they differ, ask the student.
+4. The student confirms the final list (see Rules).
+
 ## Rules
 - The student confirms every AI-extracted deadline before it is saved.
 - The AI never writes graded work; it plans, breaks down and quizzes.

@@ -22,3 +22,4 @@ world. Built for the IBM AI for Good Challenge with IBM Bob and IBM Granite.
 | `AGENTS.md` | Rules Bob follows in this project |
 | `.bobignore` | Files Bob is not allowed to read (your secret keys) |
 | `.env.example` | Template for your secret settings |
+| `docs/LEARNING.md` | Your developer learning log |

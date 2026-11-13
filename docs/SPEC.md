@@ -23,6 +23,16 @@ recover after falling behind. Designed with ADHD in mind. No diagnosis needed.
 - Break a big assignment into small steps with time estimates.
 - Re-plan the week after "Rough day".
 
+## Real syllabi often have no dates (learned from testing)
+Many syllabi list work by week ("Week 3: Modules 4, 6 and 7") and say "see
+Blackboard for due dates". So:
+- The AI returns `week` when there is no exact date, and never guesses a date.
+- The student sets a weekly due rule once (example: "every Sunday, 11:59 PM")
+  plus the course start date.
+- Plain code (not AI) converts week numbers into real due dates.
+- Relative deadlines (example: "by the 10% mark") are shown as a note for the
+  student to fill in.
+
 ## Rules
 - The student confirms every AI-extracted deadline before it is saved.
 - The AI never writes graded work; it plans, breaks down and quizzes.

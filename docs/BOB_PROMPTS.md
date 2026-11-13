@@ -17,9 +17,15 @@ Plan ONLY this first step. Do not write code yet.
    - /confirm: a list of deadlines with checkboxes and edit fields
    - /today: one "next step" card with Done, Not now, Rough day buttons
    - /world: an empty Phaser canvas placeholder (client-only)
-2. One server route, /api/ai-test, that sends a short test prompt to
-   IBM Granite on watsonx.ai using WATSONX_API_KEY, WATSONX_PROJECT_ID,
-   WATSONX_URL and WATSONX_MODEL_ID from process.env, and returns the reply.
+2. A small server-side helper, lib/granite.ts, with one function
+   askGranite(prompt) that supports two providers, chosen by
+   process.env.AI_PROVIDER:
+   - "ollama": local Granite via Ollama's HTTP API at OLLAMA_URL
+     (default http://localhost:11434), model OLLAMA_MODEL (default granite4)
+   - "watsonx": IBM Granite on watsonx.ai using WATSONX_API_KEY,
+     WATSONX_PROJECT_ID, WATSONX_URL and WATSONX_MODEL_ID
+   One server route, /api/ai-test, that calls askGranite with a short test
+   prompt and returns the reply.
 
 Constraints: minimal, no database, no login, no new libraries.
 Save the plan to docs/PLAN.md as two parts (Part 1: pages, Part 2: route),
@@ -41,7 +47,8 @@ in 5 lines or fewer.
 
 ```
 /code
-Build Part 2 of docs/PLAN.md: the /api/ai-test route.
+Build Part 2 of docs/PLAN.md: lib/granite.ts and the /api/ai-test route.
+Test with AI_PROVIDER=ollama (Ollama must be running locally).
 Stop when opening /api/ai-test returns a reply from Granite.
 Summarize in 5 lines or fewer.
 ```

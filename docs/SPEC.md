@@ -18,7 +18,7 @@ recover after falling behind. Designed with ADHD in mind. No diagnosis needed.
 4. `/world`: a simple 2D block world (Phaser). Finishing a quest earns blocks;
    big assignments are "boss" quests that unlock a new area.
 
-## AI jobs (all on the server, using IBM Granite on watsonx.ai)
+## AI jobs (all on the server, using IBM Granite: local via Ollama while building, watsonx.ai when online)
 - Extract deadlines from syllabus text as structured JSON.
 - Break a big assignment into small steps with time estimates.
 - Re-plan the week after "Rough day".

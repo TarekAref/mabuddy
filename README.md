@@ -19,6 +19,7 @@ world. Built for the IBM AI for Good Challenge with IBM Bob and IBM Granite.
 | `docs/BOB_PROMPTS.md` | Ready-to-copy prompts for your first Bob sessions |
 | `docs/BOB_LOG.md` | Log of each Bob session and Bobcoins used |
 | `docs/sample-syllabus.txt` | A made-up syllabus for testing |
+| `docs/sample-net125.json` | NET-125 placeholder data for the screens |
 | `AGENTS.md` | Rules Bob follows in this project |
 | `.bobignore` | Files Bob is not allowed to read (your secret keys) |
 | `.env.example` | Template for your secret settings |

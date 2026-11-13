@@ -15,6 +15,14 @@ Fake content that fills screens before the real data exists.
 Why: build and test one piece at a time.
 Startup: show users clickable screens early to test ideas cheaply.
 
+**Realistic test data and dogfooding**
+Use real-looking examples (our NET-125 course) instead of generic ones,
+saved as a fixture file (`docs/sample-net125.json`) the code can load.
+"Dogfooding" means using your own product for your own life.
+Why: realistic data exposes real problems (missing dates, week numbers).
+Startup: founders who are their own users spot problems first, and it
+makes a strong story ("I built this for my own NET-125 class").
+
 **MVP and scope cutting**
 Build the smallest version that proves the core idea (upload syllabus,
 quests, blocks), and push everything else to a roadmap.

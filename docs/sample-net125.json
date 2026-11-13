@@ -1,0 +1,77 @@
+{
+  "course": {
+    "code": "NET-125",
+    "name": "Introduction to Networks",
+    "term": "Fall 2026",
+    "start_date": "2026-08-17",
+    "end_date": "2026-12-16",
+    "weekly_due_rule": "Sunday 11:59 PM"
+  },
+  "deadlines": [
+    {
+      "title": "Course Entry Quiz",
+      "type": "quiz",
+      "due_date": null,
+      "week": null,
+      "weight_percent": null,
+      "note": "Due by the 10% mark. Needs a date - please check.",
+      "needs_review": true
+    },
+    {
+      "title": "NetAcad Modules 1 and 5: Networking Today, Number Systems",
+      "type": "assignment",
+      "due_date": "2026-08-23",
+      "week": 1,
+      "weight_percent": null,
+      "note": null,
+      "needs_review": false
+    },
+    {
+      "title": "NetAcad Modules 2 and 3: Switch Configuration, Protocols and Models",
+      "type": "assignment",
+      "due_date": "2026-08-30",
+      "week": 2,
+      "weight_percent": null,
+      "note": null,
+      "needs_review": false
+    },
+    {
+      "title": "NetAcad Modules 4, 6 and 7: Physical Layer, Data Link, Ethernet",
+      "type": "assignment",
+      "due_date": "2026-09-06",
+      "week": 3,
+      "weight_percent": null,
+      "note": null,
+      "needs_review": false
+    },
+    {
+      "title": "Wireshark lab",
+      "type": "lab",
+      "due_date": null,
+      "week": null,
+      "weight_percent": null,
+      "note": "Part of Assignments and Packet Tracer Labs (30% together).",
+      "needs_review": true
+    },
+    {
+      "title": "Skills Final Exam (Packet Tracer)",
+      "type": "exam",
+      "due_date": null,
+      "week": null,
+      "weight_percent": 20,
+      "note": "Check Blackboard for the date.",
+      "needs_review": true
+    }
+  ],
+  "today": {
+    "next_step": "Watch the NetAcad Module 4 videos (Physical Layer)",
+    "minutes": 25,
+    "for": "NetAcad Modules 4, 6 and 7",
+    "due": "Sunday, Sep 6, 11:59 PM"
+  },
+  "world": {
+    "blocks_earned": 12,
+    "quests_completed": 3,
+    "boss_quest": "Skills Final Exam (Packet Tracer)"
+  }
+}

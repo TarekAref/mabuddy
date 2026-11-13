@@ -27,6 +27,9 @@ Plan ONLY this first step. Do not write code yet.
    One server route, /api/ai-test, that calls askGranite with a short test
    prompt and returns the reply.
 
+Placeholder data: use the NET-125 (Introduction to Networks) examples in
+docs/sample-net125.json. Do not include any instructor names.
+
 Constraints: minimal, no database, no login, no new libraries.
 Save the plan to docs/PLAN.md as two parts (Part 1: pages, Part 2: route),
 15 bullets or fewer in total.

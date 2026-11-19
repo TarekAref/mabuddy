@@ -52,6 +52,9 @@ Pure functions in `lib/syllabus/`, each with tests that run without the AI.
   Also (from the Session 3 review): throw a clear error if Ollama's reply
   has no `message.content`, and if WATSONX_API_KEY is missing before
   calling IBM.
+  Also (from the Session 4 review): date-check should accept a period
+  after the month ("Feb. 5"), and validate should match types without
+  caring about capitals ("Exam" → "exam"). Add a test for each.
 - [ ] **`lib/syllabus/extract.ts`** — `extractDeadlines(text)`: loads the
   prompt from `docs/prompts/extract-deadlines.md`, calls askGranite with a
   JSON schema for an array of ExtractedDeadline, then runs
@@ -60,6 +63,9 @@ Pure functions in `lib/syllabus/`, each with tests that run without the AI.
   dueWeekday, dueTime }` → runs extractDeadlines, applyWeeklyRule,
   checkWeekMismatch; returns `{ deadlines, warnings }`. Errors → 500 with a
   friendly message. Must not be cached.
+  When checkWeekMismatch returns a warning, mark every weekly-rule item
+  `needs_review: true` (the week dates are probably wrong, e.g. NET-125
+  finals would land on Oct 11 instead of December).
 - [ ] **Eval script** — `scripts/eval.ts`, run with `npm run eval`: for each
   case in `docs/evals/` (syllabus text + expected JSON), call
   extractDeadlines and print found / missed / invented dates / wrong types.

@@ -1,0 +1,21 @@
+NET-125: Introduction to Networks. Fall 2026, Section 0005, 3 credits.
+Course dates: 08/17/2026 to 12/16/2026. Delivery: asynchronous online.
+Students who do not complete the Course Entry Quiz by the 10% mark of class noted on the course calendar will be removed from class and marked as "Never Attended."
+
+GRADING:
+NetAcad Checkpoint Exams (module group exams): 20%
+Assignments and Packet Tracer Labs: 30%
+Skills Final Exam (Packet Tracer): 20%
+NetAcad Final Exam: 10%
+Blackboard Final Exam: 20%
+
+COURSE CALENDAR (normal schedule; see Blackboard for exact due dates):
+Week 1: NetAcad Modules 1 and 5. Networking Today, Number Systems.
+Week 2: NetAcad Modules 2 and 3. Basic Switch and End Device Configuration, Protocols and Models.
+Week 3: NetAcad Modules 4, 6 and 7. Physical Layer, Data Link Layer, Ethernet Switching.
+Week 4: NetAcad Modules 8 to 10. Network Layer, Address Resolution, Basic Router Configuration.
+Week 5: NetAcad Module 11. IPv4 Addressing.
+Week 6: NetAcad Modules 12 to 14. IPv6 Addressing, ICMP, Transport Layer.
+Week 7: NetAcad Modules 15 to 17. Application Layer, Network Security Fundamentals, Build a Small Network.
+Week 8: Final exams. NetAcad Final Exam, Blackboard Final Exam, Skills Final Exam.
+A lab assignment requires installing Wireshark.

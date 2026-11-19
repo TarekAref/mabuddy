@@ -79,3 +79,108 @@ blocked the card.
 Local models run on your computer (free, private, slower); cloud models
 run on a provider's servers (needed when the app is online).
 GPU: fast for AI but needs compatible drivers. CPU: slower, works everywhere.
+
+## Phase 1: setting up and debugging (Nov 18-19)
+
+**PATH and "not recognized"**
+Windows looks for commands in a list of folders called PATH. "Not
+recognized" means the program isn't installed or isn't on PATH. Installers
+update PATH, so open a new terminal window afterwards.
+
+**Execution policy (PowerShell)**
+A Windows safety rule about which scripts may run. `RemoteSigned` for your
+user is the usual developer setting: local scripts run, downloaded scripts
+need a trusted signature.
+
+**Node.js and npm**
+Node.js runs JavaScript outside the browser (your app's back end). npm
+downloads the libraries listed in `package.json` into `node_modules`.
+New teammate setup: clone, `npm install`, `npm run dev`.
+
+**Development server, localhost and ports**
+`npm run dev` runs the app only on your computer at `localhost` (this
+computer), port 3000 (like an apartment number for one program). It reloads
+when code changes.
+
+**Smoke test**
+Start it and check the basics load before building more.
+
+**Warnings vs errors, "deprecated", technical debt**
+Errors stop you; warnings are information. Deprecated = an older version the
+makers will stop updating. Technical debt = shortcuts you knowingly take now
+and fix at a planned time.
+
+**Telemetry**
+Tools and apps sending anonymous usage data to their makers. For MaBuddy:
+decide what to collect about students, anonymize it, allow opting out.
+
+**Workspace, workspace trust, least privilege**
+An AI agent acts on whatever folder is open: check the path (breadcrumb)
+before running it. Editors open unknown folders in Restricted Mode; trust
+only your own or known-good projects. Approve only the actions a task
+needs (least privilege).
+
+**Keep code out of synced folders**
+Use a plain folder (C:\dev or D:\) and Git/GitHub as the backup, not OneDrive.
+
+**HTTP status codes**
+200 OK, 404 not found, 500 server error. 200 means a page loads, not that
+it's right: always check the result yourself.
+
+**Browser developer tools (F12)**
+Console shows errors and runs code on the live page; Elements shows the page
+structure. Only paste code you understand into the Console.
+
+**Isolating the problem**
+"Missing or just invisible?" Split a problem into possibilities and test each.
+Change approach when a diagnostic step is blocked.
+
+**Race condition**
+A bug that depends on which of two things finishes first. Our case: the page
+closed while Phaser was still loading, so two games were created. Fix: a
+`cancelled` flag that tells late work "never mind".
+
+**Layout bugs are often size bugs**
+Our game area was invisible because its container had zero height.
+`aspect-video` gave it a shape.
+
+**Code review**
+Read the actual code, not a summary. Our review found two bugs for free.
+
+**Edge cases, schema, memory leaks, caching**
+Edge case: the unusual value (a deadline with no date). Schema: the exact
+fields data has; code and data must agree. Memory leak: things created and
+never cleaned up. Caching: saving results for speed; never cache live AI
+answers.
+
+**Data layer (single source of truth)**
+All screens read data from one module (`lib/sample-data.ts`), so real data
+replaces sample data in one place.
+
+**Git: commits, messages, branches, HEAD**
+A commit is a save point with a short ID. Messages say what changed. `main`
+is the official branch; HEAD marks where you are. Teams build features on
+branches and merge them when they work.
+
+**API route**
+A URL for programs, not people (`/api/ai-test` returns JSON). Private work
+(AI keys, Granite calls) stays on the server behind it.
+
+**Chat vs completion endpoints, IAM token**
+Chat style sends labeled messages (system, user, assistant); it's what
+instruction models are built for. IBM exchanges your API key for a
+short-lived token the app reuses until it expires.
+
+## Phase 2: AI engineering (prepared Nov 19)
+
+**Prompts as code**
+The extraction prompt lives in a file (`docs/prompts/extract-deadlines.md`)
+so it's versioned in Git and every change can be measured.
+
+**Evals with answer keys**
+`docs/evals/` holds syllabi plus the expected answers. `npm run eval` scores
+the AI: found, missed, invented. Change the prompt only together with an eval.
+
+**Unit tests for pure functions**
+Guardrail code (date check, week dates) has no AI in it, so it can be tested
+exactly and instantly with `npm test`.

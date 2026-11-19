@@ -62,3 +62,44 @@ Summarize in 5 lines or fewer.
 - Undo with checkpoints instead of asking Bob to revert.
 - Fix small things (text, colors) by hand.
 - Use only Plan and Code modes for now.
+
+---
+
+# Bob prompts for Phase 2 (plan: docs/PLAN-PHASE2.md)
+
+Same rules: new chat per session, Code mode, log usage after each.
+
+## Session 4: guardrail code + tests (no AI)
+
+```
+/code
+Read AGENTS.md, docs/SPEC.md and docs/PLAN-PHASE2.md.
+Build Part A only: lib/syllabus/types.ts, validate.ts, date-check.ts,
+weeks.ts and their *.test.ts files, the tsconfig change and the "test"
+script. No new packages. Do not touch app/ or lib/granite.ts.
+Stop when `npm test` passes. List files changed in 5 lines or fewer.
+```
+
+## Session 5: AI extraction + evals
+
+```
+/code
+Read docs/PLAN-PHASE2.md. Build Part B only: extend lib/granite.ts,
+add lib/syllabus/extract.ts, app/api/extract/route.ts and scripts/eval.ts
+with an "eval" script. Use the prompt in docs/prompts/extract-deadlines.md
+and the cases in docs/evals/. Test with AI_PROVIDER=ollama.
+Stop when `npm run eval` prints a report for both cases.
+Summarize in 5 lines or fewer, including the eval numbers.
+```
+
+## Session 6: connect /upload and /confirm
+
+```
+/code
+Read docs/PLAN-PHASE2.md. Build Part C only: the /upload form and the
+/confirm page reading the saved result, as described. Keep the existing
+accessibility (labels, text badges, aria-current). No new packages.
+Stop when pasting docs/evals/net125-syllabus.txt with start 2026-08-17,
+end 2026-12-16, Sunday 23:59 shows the deadlines and the week warning on
+/confirm. List files changed in 5 lines or fewer.
+```

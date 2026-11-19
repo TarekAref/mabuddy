@@ -1,0 +1,25 @@
+{
+  "case": "NET-125 (real syllabus, instructor names removed). No exact dates: work is listed by week; the student's rule is Sunday 11:59 PM; the syllabus shows 8 weeks for a 17-week course.",
+  "year": 2026,
+  "start_date": "2026-08-17",
+  "end_date": "2026-12-16",
+  "invented_dates_allowed": 0,
+  "expect_week_mismatch_warning": true,
+  "deadlines": [
+    { "title": "Course Entry Quiz", "type": "quiz", "due_date": null, "week": null, "note_contains": "10%" },
+    { "title": "NetAcad Modules 1 and 5", "type": "assignment", "week": 1 },
+    { "title": "NetAcad Modules 2 and 3", "type": "assignment", "week": 2 },
+    { "title": "NetAcad Modules 4, 6 and 7", "type": "assignment", "week": 3 },
+    { "title": "NetAcad Modules 8 to 10", "type": "assignment", "week": 4 },
+    { "title": "NetAcad Module 11", "type": "assignment", "week": 5 },
+    { "title": "NetAcad Modules 12 to 14", "type": "assignment", "week": 6 },
+    { "title": "NetAcad Modules 15 to 17", "type": "assignment", "week": 7 },
+    { "title": "NetAcad Final Exam", "type": "exam", "week": 8 },
+    { "title": "Blackboard Final Exam", "type": "exam", "week": 8 },
+    { "title": "Skills Final Exam", "type": "exam", "week": 8 },
+    { "title": "Wireshark lab", "type": "lab", "due_date": null, "week": null }
+  ],
+  "optional": [
+    { "title": "NetAcad Checkpoint Exams", "type": "exam", "note": "group weight 20%, dates in Blackboard" }
+  ]
+}

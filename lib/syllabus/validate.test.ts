@@ -99,4 +99,12 @@ describe("parseModelOutput", () => {
     assert.deepEqual(parseModelOutput("not json at all"), []);
     assert.deepEqual(parseModelOutput(""), []);
   });
+
+  it('normalises "Exam" (capitalised) to type "exam"', () => {
+    const input = JSON.stringify([
+      { title: "Midterm", type: "Exam", due_date: null, week: 5, weight_percent: null, note: null },
+    ]);
+    const result = parseModelOutput(input);
+    assert.equal(result[0].type, "exam");
+  });
 });

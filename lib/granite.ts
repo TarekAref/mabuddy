@@ -9,12 +9,15 @@ async function getWatsonxToken(): Promise<string> {
   if (watsonxToken && Date.now() / 1000 < watsonxTokenExpiry - 60) {
     return watsonxToken;
   }
+  if (!process.env.WATSONX_API_KEY) {
+    throw new Error("WATSONX_API_KEY is not set");
+  }
   const res = await fetch("https://iam.cloud.ibm.com/identity/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "urn:ibm:params:oauth:grant-type:apikey",
-      apikey: process.env.WATSONX_API_KEY ?? "",
+      apikey: process.env.WATSONX_API_KEY,
     }),
   });
   if (!res.ok) throw new Error("Failed to fetch watsonx IAM token");
@@ -24,17 +27,43 @@ async function getWatsonxToken(): Promise<string> {
   return watsonxToken;
 }
 
-export async function askGranite(prompt: string): Promise<string> {
-  const messages = [{ role: "user", content: prompt }];
+export interface GraniteOptions {
+  /** Optional system message prepended before the user prompt. */
+  system?: string;
+  /**
+   * JSON Schema object for the expected response.
+   * Ollama: passed as `format`. watsonx: appended to system message as instruction.
+   */
+  jsonSchema?: object;
+}
+
+export async function askGranite(
+  prompt: string,
+  options?: GraniteOptions
+): Promise<string> {
   const provider = process.env.AI_PROVIDER ?? "ollama";
+
+  const messages: { role: string; content: string }[] = [];
+  if (options?.system) {
+    messages.push({ role: "system", content: options.system });
+  }
+  messages.push({ role: "user", content: prompt });
 
   if (provider === "ollama") {
     let res: Response;
     try {
+      const body: Record<string, unknown> = {
+        model: OLLAMA_MODEL,
+        messages,
+        stream: false,
+      };
+      if (options?.jsonSchema) {
+        body.format = options.jsonSchema;
+      }
       res = await fetch(`${OLLAMA_URL}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: OLLAMA_MODEL, messages, stream: false }),
+        body: JSON.stringify(body),
       });
     } catch {
       throw new Error("Can't reach Ollama — is it running?");
@@ -43,6 +72,9 @@ export async function askGranite(prompt: string): Promise<string> {
       throw new Error(`Ollama returned ${res.status}: ${await res.text()}`);
     }
     const json = await res.json();
+    if (!json?.message?.content) {
+      throw new Error("Ollama reply had no message.content");
+    }
     return json.message.content as string;
   }
 
@@ -50,6 +82,18 @@ export async function askGranite(prompt: string): Promise<string> {
     // UNTESTED
     const token = await getWatsonxToken();
     const watsonxUrl = process.env.WATSONX_URL ?? "";
+
+    // Inject JSON schema instruction into system message for watsonx
+    if (options?.jsonSchema) {
+      const schemaInstruction = `Respond with a JSON array matching this schema:\n${JSON.stringify(options.jsonSchema, null, 2)}`;
+      const sysMsg = messages.find((m) => m.role === "system");
+      if (sysMsg) {
+        sysMsg.content = `${sysMsg.content}\n\n${schemaInstruction}`;
+      } else {
+        messages.unshift({ role: "system", content: schemaInstruction });
+      }
+    }
+
     const res = await fetch(
       `${watsonxUrl}/ml/v1/text/chat?version=2024-05-01`,
       {

@@ -103,3 +103,29 @@ Stop when pasting docs/evals/net125-syllabus.txt with start 2026-08-17,
 end 2026-12-16, Sunday 23:59 shows the deadlines and the week warning on
 /confirm. List files changed in 5 lines or fewer.
 ```
+
+## Session 5 review fixes (paste in the SAME chat as Session 5, after it finishes)
+
+```
+Review fixes for Part B:
+1. app/api/extract/route.ts: remove `export const dynamic = "force-dynamic"`.
+   This project has Cache Components on, where `dynamic` is removed (see
+   node_modules/next/dist/docs/.../route-segment-config/index.md) and would
+   break `npm run build`. POST handlers are never prerendered anyway.
+2. Default the prompt year to the start date's year, not today's year
+   (a Spring 2027 syllabus uploaded in Nov 2026 must use 2027).
+3. extract.ts: fill {{YEAR}} and {{SYLLABUS}} with a replacer function, so a
+   "$" in the syllabus text can't trigger special replace patterns.
+4. Move the route's pipeline (extract → weekly rule → week mismatch → mark
+   weekly-rule items needs_review) into lib/syllabus/process.ts. The route
+   and scripts/eval.ts both call it, so the eval tests the real pipeline
+   (the NET-125 week warning must appear in the eval).
+5. scripts/eval.ts: match expected items one-to-one (by expected due_date
+   first, then title), so "Group presentation (day 1)" and "(day 2)" can
+   both match. Report two numbers separately: "AI-invented dates caught by
+   the check" and "wrong dates reaching the student" (date differs from
+   expected and the item is not needs_review). Remove the unused runCase.
+6. next.config.ts: add outputFileTracingIncludes so docs/prompts/** ships
+   with the /api/extract route when the app is deployed.
+Stop when npm test passes and npm run eval prints both cases.
+```

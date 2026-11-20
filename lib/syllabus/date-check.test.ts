@@ -56,6 +56,10 @@ describe("dateAppearsInText", () => {
   it('accepts "Sept" as September', () => {
     assert.ok(dateAppearsInText("2026-09-06", "Quiz due Sept 6 by midnight."));
   });
+
+  it('accepts "Feb." with a period after the abbreviation', () => {
+    assert.ok(dateAppearsInText("2027-02-05", "Assignment due Feb. 5 at noon."));
+  });
 });
 
 describe("applyDateCheck", () => {

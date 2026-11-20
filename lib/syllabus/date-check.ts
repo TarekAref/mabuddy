@@ -62,9 +62,9 @@ export function dateAppearsInText(isoDate: string, text: string): boolean {
   // The day must not be followed by another digit (e.g. "Feb 1" ≠ "Feb 11")
   const prefixes = [monthName, monthAbbr, ...(monthExtra ? [monthExtra] : [])];
   for (const prefix of prefixes) {
-    // "Feb 5" or "Feb 5th/st/nd/rd" — day followed by optional ordinal, then non-digit
+    // "Feb 5", "Feb. 5", or "Feb 5th/st/nd/rd" — optional period after abbrev, then space
     const ordinalGroup = `(?:${ordinals.join("|")})?`;
-    const pat = `(?<![a-z])${escapeRe(prefix)}\\s+${d}${ordinalGroup}(?!\\d)`;
+    const pat = `(?<![a-z])${escapeRe(prefix)}\\.?\\s+${d}${ordinalGroup}(?!\\d)`;
     if (test(new RegExp(pat, "i"))) return true;
   }
 

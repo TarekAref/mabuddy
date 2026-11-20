@@ -36,8 +36,8 @@ function parseWeek(raw: unknown): number | null {
 }
 
 function normaliseType(raw: unknown): DeadlineType {
-  if (typeof raw === "string" && VALID_TYPES.has(raw)) {
-    return raw as DeadlineType;
+  if (typeof raw === "string" && VALID_TYPES.has(raw.toLowerCase())) {
+    return raw.toLowerCase() as DeadlineType;
   }
   return "other";
 }

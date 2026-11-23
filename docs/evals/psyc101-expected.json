@@ -1,18 +1,69 @@
 {
   "case": "PSYC 101 sample (fictional). Every deadline has an exact date.",
   "year": 2027,
+  "start_date": "2027-01-18",
+  "end_date": "2027-05-14",
+  "invented_dates_allowed": 0,
   "deadlines": [
-    { "title": "Reading Quiz 1", "type": "quiz", "due_date": "2027-01-29" },
-    { "title": "Reading Quiz 2", "type": "quiz", "due_date": "2027-02-05" },
-    { "title": "Research paper topic proposal", "type": "paper", "due_date": "2027-02-11" },
-    { "title": "Reading Quiz 3", "type": "quiz", "due_date": "2027-02-26" },
-    { "title": "Midterm exam", "type": "exam", "due_date": "2027-03-03" },
-    { "title": "Research paper outline and 5 sources", "type": "paper", "due_date": "2027-03-18" },
-    { "title": "Reading Quiz 4", "type": "quiz", "due_date": "2027-04-02" },
-    { "title": "Research paper final draft", "type": "paper", "due_date": "2027-04-09" },
-    { "title": "Group presentation (day 1)", "type": "presentation", "due_date": "2027-04-21" },
-    { "title": "Group presentation (day 2)", "type": "presentation", "due_date": "2027-04-23" },
-    { "title": "Reading Quiz 5", "type": "quiz", "due_date": "2027-04-30" },
-    { "title": "Final exam", "type": "exam", "due_date": "2027-05-10" }
+    {
+      "title": "Reading Quiz 1",
+      "type": "quiz",
+      "due_date": "2027-01-29"
+    },
+    {
+      "title": "Reading Quiz 2",
+      "type": "quiz",
+      "due_date": "2027-02-05"
+    },
+    {
+      "title": "Research paper topic proposal",
+      "type": "paper",
+      "due_date": "2027-02-11"
+    },
+    {
+      "title": "Reading Quiz 3",
+      "type": "quiz",
+      "due_date": "2027-02-26"
+    },
+    {
+      "title": "Midterm exam",
+      "type": "exam",
+      "due_date": "2027-03-03"
+    },
+    {
+      "title": "Research paper outline and 5 sources",
+      "type": "paper",
+      "due_date": "2027-03-18"
+    },
+    {
+      "title": "Reading Quiz 4",
+      "type": "quiz",
+      "due_date": "2027-04-02"
+    },
+    {
+      "title": "Research paper final draft",
+      "type": "paper",
+      "due_date": "2027-04-09"
+    },
+    {
+      "title": "Group presentation (day 1)",
+      "type": "presentation",
+      "due_date": "2027-04-21"
+    },
+    {
+      "title": "Group presentation (day 2)",
+      "type": "presentation",
+      "due_date": "2027-04-23"
+    },
+    {
+      "title": "Reading Quiz 5",
+      "type": "quiz",
+      "due_date": "2027-04-30"
+    },
+    {
+      "title": "Final exam",
+      "type": "exam",
+      "due_date": "2027-05-10"
+    }
   ]
 }

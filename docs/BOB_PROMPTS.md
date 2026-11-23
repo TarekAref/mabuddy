@@ -129,3 +129,81 @@ Review fixes for Part B:
    with the /api/extract route when the app is deployed.
 Stop when npm test passes and npm run eval prints both cases.
 ```
+
+## Session 5c: fixes from the first eval run (new chat)
+
+```
+/code
+Read docs/PLAN-PHASE2.md. Fix what the first `npm run eval` found.
+Code (lib/syllabus):
+1. process.ts: course-window check. A due_date outside startDate-14 days
+   to endDate+14 days: if the same month/day falls inside the window in
+   another year, use that year (code decides the year, not the AI) and
+   add "Year set from your course dates" to the note; otherwise clear it
+   and mark needs_review. Test: 2026-01-29 with a Spring 2027 course
+   becomes 2027-01-29.
+2. process.ts: every item still without a due_date ends with
+   needs_review: true and the note "Needs a date - please check."
+3. date-check.ts: when clearing an invented date, ADD to the existing
+   note instead of replacing it (keep "by the 10% mark").
+Prompt (docs/prompts/extract-deadlines.md):
+4. One item per week line: keep ranges together ("NetAcad Modules 8 to
+   10" is ONE item, never split into separate modules).
+5. Items listed on a week line (like the final exams on Week 8) get
+   that week number.
+6. Readings, modules and homework are "assignment"; proposal, outline
+   and draft are "paper". Give one example of each.
+7. One line with two dates becomes two items: "<title> (day 1)" and
+   "<title> (day 2)".
+Eval (scripts/eval.ts):
+8. Title matching uses whole words and exact numbers ("Module 1" must
+   not match "Module 11"); count a match when most words overlap.
+9. A case without start_date/end_date must stop with an error instead
+   of using default dates.
+Add tests for 1-3 and 8. Stop when npm test passes and npm run eval
+runs. Paste the EVAL SUMMARY lines in your final message.
+```
+
+---
+
+# Bob prompts for Phase 3 (plan: docs/PLAN-PHASE3.md)
+
+New chat per session, Code mode, log usage after each.
+
+## Session 7: quest engine + tests (no AI, no screens)
+
+```
+/code
+Read AGENTS.md and docs/PLAN-PHASE3.md.
+Build Part A only: lib/quests/types.ts, templates.ts, from-deadlines.ts,
+next-step.ts, rewards.ts, rough-day.ts and a *.test.ts file for each.
+Pure functions: no React, no AI, no new packages, no changes to app/.
+Pass `now` as a parameter (never read the clock inside the functions) so
+the tests are repeatable.
+Stop when `npm test` passes. List files changed in 5 lines or fewer.
+```
+
+## Session 8: AI step breakdown
+
+```
+/code
+Read docs/PLAN-PHASE3.md. Build Part B only: the break-down prompt file,
+lib/quests/breakdown.ts with code checks and template fallback,
+app/api/breakdown/route.ts (no `export const dynamic`) and one eval case.
+Test with AI_PROVIDER=ollama.
+Stop when npm test passes and the eval case runs.
+Summarize in 5 lines or fewer.
+```
+
+## Session 9: connect Confirm, Today and World
+
+```
+/code
+Read docs/PLAN-PHASE3.md. Build Part C only: lib/store.ts and the changes
+to /confirm, /today and /world as described. Keep the existing
+accessibility (labels, real buttons, aria-current, text not color alone).
+No new packages.
+Stop when: confirming deadlines creates quests, /today shows one step,
+Done adds blocks shown on /world, and Rough day shows one small step.
+List files changed in 5 lines or fewer.
+```

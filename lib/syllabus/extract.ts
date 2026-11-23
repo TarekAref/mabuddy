@@ -47,9 +47,11 @@ function loadPrompt(syllabusText: string, year: number): string {
   // Strip the HTML comment block at the top (<!-- … -->)
   const withoutComment = raw.replace(/^<!--[\s\S]*?-->\n?/, "");
 
+  // Use a replacer function so a "$" in the replacement text
+  // doesn't trigger special String.replace patterns.
   return withoutComment
-    .replace("{{YEAR}}", String(year))
-    .replace("{{SYLLABUS}}", syllabusText);
+    .replace("{{YEAR}}", () => String(year))
+    .replace("{{SYLLABUS}}", () => syllabusText);
 }
 
 export interface ExtractResult {

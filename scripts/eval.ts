@@ -4,14 +4,14 @@
  * Run with: npm run eval
  *
  * For each case in docs/evals/:
- *   - calls extractDeadlines on the syllabus text
- *   - compares against the expected JSON
- *   - prints: found / missed / invented dates / wrong types
+ *   - calls processSyllabus (the real pipeline: extract → weekly rule → mismatch check)
+ *   - matches expected items one-to-one (by due_date first, then title)
+ *   - prints: found / missed / AI-invented dates caught / wrong dates reaching student
  */
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { extractDeadlines } from "../lib/syllabus/extract.ts";
+import { processSyllabus } from "../lib/syllabus/process.ts";
 import type { CheckedDeadline } from "../lib/syllabus/types.ts";
 
 const EVALS_DIR = join(process.cwd(), "docs", "evals");
@@ -26,9 +26,10 @@ interface ExpectedDeadline {
 
 interface EvalCase {
   case: string;
-  year?: number;
   start_date?: string;
   end_date?: string;
+  due_weekday?: number;
+  due_time?: string;
   invented_dates_allowed?: number;
   expect_week_mismatch_warning?: boolean;
   deadlines: ExpectedDeadline[];
@@ -39,25 +40,58 @@ function normaliseTitle(t: string): string {
   return t.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function findMatch(
-  expected: ExpectedDeadline,
+/**
+ * Match expected items to actual items one-to-one.
+ * Priority: exact due_date match first, then title substring match.
+ * Each actual item is consumed at most once.
+ */
+function matchOneToOne(
+  expected: ExpectedDeadline[],
   actual: CheckedDeadline[]
-): CheckedDeadline | undefined {
-  const expTitle = normaliseTitle(expected.title);
-  return actual.find((a) => normaliseTitle(a.title).includes(expTitle) ||
-    expTitle.includes(normaliseTitle(a.title)));
-}
+): Map<ExpectedDeadline, CheckedDeadline> {
+  const remaining = new Set(actual);
+  const result = new Map<ExpectedDeadline, CheckedDeadline>();
 
-function runCase(caseName: string, syllabus: string, expected: EvalCase): void {
-  console.log(`\n${"=".repeat(60)}`);
-  console.log(`Case: ${expected.case}`);
-  console.log("=".repeat(60));
+  // Pass 1: match by due_date (when both expected and actual have a date)
+  for (const exp of expected) {
+    if (!exp.due_date) continue;
+    for (const act of remaining) {
+      if (act.due_date === exp.due_date) {
+        result.set(exp, act);
+        remaining.delete(act);
+        break;
+      }
+    }
+  }
+
+  // Pass 2: match unmatched expected items by title substring
+  for (const exp of expected) {
+    if (result.has(exp)) continue;
+    const expTitle = normaliseTitle(exp.title);
+    for (const act of remaining) {
+      const actTitle = normaliseTitle(act.title);
+      if (actTitle.includes(expTitle) || expTitle.includes(actTitle)) {
+        result.set(exp, act);
+        remaining.delete(act);
+        break;
+      }
+    }
+  }
+
+  return result;
 }
 
 async function evalCase(
   syllabusPath: string,
   expectedPath: string
-): Promise<{ found: number; total: number; invented: number; wrongType: number; caseName: string }> {
+): Promise<{
+  caseName: string;
+  found: number;
+  total: number;
+  caughtInvented: number;
+  wrongDateReachingStudent: number;
+  wrongType: number;
+}> {
   const syllabusText = readFileSync(syllabusPath, "utf8");
   const expected: EvalCase = JSON.parse(readFileSync(expectedPath, "utf8"));
 
@@ -65,66 +99,91 @@ async function evalCase(
   console.log(`Case: ${expected.case}`);
   console.log("=".repeat(60));
 
-  let { deadlines, warnings } = await extractDeadlines(syllabusText, expected.year);
+  const startDate = expected.start_date ?? "2026-08-17";
+  const endDate = expected.end_date ?? "2026-12-16";
+
+  const { deadlines, warnings } = await processSyllabus(syllabusText, {
+    startDate,
+    endDate,
+    dueWeekday: expected.due_weekday ?? 0,
+    dueTime: expected.due_time ?? "23:59",
+  });
 
   if (warnings.length > 0) {
-    console.log("\nWarnings from extraction:");
+    console.log("\nWarnings from pipeline:");
     for (const w of warnings) console.log(`  ⚠  ${w}`);
   }
 
   const required = expected.deadlines;
+  const matches = matchOneToOne(required, deadlines);
+
   let found = 0;
   const missed: string[] = [];
   let wrongType = 0;
 
   for (const exp of required) {
-    const match = findMatch(exp, deadlines);
+    const match = matches.get(exp);
     if (!match) {
       missed.push(exp.title);
       continue;
     }
     found++;
 
-    // Check type
     if (exp.type && match.type !== exp.type) {
-      console.log(`  ✗ Type mismatch for "${exp.title}": expected "${exp.type}", got "${match.type}"`);
+      console.log(
+        `  ✗ Type mismatch for "${exp.title}": expected "${exp.type}", got "${match.type}"`
+      );
       wrongType++;
     }
 
-    // Check due_date expectation
     if (exp.due_date !== undefined && match.due_date !== exp.due_date) {
-      console.log(`  ✗ Date mismatch for "${exp.title}": expected "${exp.due_date}", got "${match.due_date}"`);
+      console.log(
+        `  ✗ Date mismatch for "${exp.title}": expected "${exp.due_date}", got "${match.due_date}"`
+      );
     }
 
-    // Check week
     if (exp.week !== undefined && match.week !== exp.week) {
-      console.log(`  ✗ Week mismatch for "${exp.title}": expected ${exp.week}, got ${match.week}`);
+      console.log(
+        `  ✗ Week mismatch for "${exp.title}": expected ${exp.week}, got ${match.week}`
+      );
     }
 
-    // Check note_contains
     if (exp.note_contains && !match.note?.includes(exp.note_contains)) {
-      console.log(`  ✗ Note missing "${exp.note_contains}" for "${exp.title}": note="${match.note}"`);
+      console.log(
+        `  ✗ Note missing "${exp.note_contains}" for "${exp.title}": note="${match.note}"`
+      );
     }
   }
 
-  // Count invented dates: dates that were NOT cleared by applyDateCheck but
-  // also don't appear in the syllabus (needs_review due to invented date note)
-  const inventedDates = deadlines.filter(
+  // AI-invented dates caught by the check: cleared by applyDateCheck
+  const caughtInvented = deadlines.filter(
     (d) => d.needs_review && d.note?.includes("not in the syllabus")
-  );
-  const allowedInvented = expected.invented_dates_allowed ?? 0;
+  ).length;
+
+  // Wrong dates reaching the student: date differs from expected AND item is NOT needs_review
+  let wrongDateReachingStudent = 0;
+  for (const exp of required) {
+    if (exp.due_date === undefined) continue;
+    const match = matches.get(exp);
+    if (
+      match &&
+      match.due_date !== exp.due_date &&
+      !match.needs_review
+    ) {
+      wrongDateReachingStudent++;
+      console.log(
+        `  ✗ Wrong date reaching student for "${exp.title}": expected "${exp.due_date}", got "${match.due_date}"`
+      );
+    }
+  }
 
   console.log(`\nResults:`);
   console.log(`  Found:    ${found} / ${required.length}`);
   if (missed.length > 0) {
     console.log(`  Missed:   ${missed.join(", ")}`);
   }
-  console.log(`  Invented dates reaching student: ${inventedDates.length} (allowed: ${allowedInvented})`);
-  if (inventedDates.length > 0) {
-    for (const d of inventedDates) {
-      console.log(`    - "${d.title}": ${d.note}`);
-    }
-  }
+  console.log(`  AI-invented dates caught by check:   ${caughtInvented}`);
+  console.log(`  Wrong dates reaching student:        ${wrongDateReachingStudent}`);
   if (wrongType > 0) {
     console.log(`  Wrong types: ${wrongType}`);
   }
@@ -134,13 +193,12 @@ async function evalCase(
     console.log(`  Week-mismatch warning: ${hasWarning ? "✓ present" : "✗ MISSING"}`);
   }
 
-  // Optional items (informational, not counted)
   if (expected.optional && expected.optional.length > 0) {
-    const optFound = expected.optional.filter((opt) => findMatch(opt, deadlines));
-    console.log(`  Optional found: ${optFound.length} / ${expected.optional.length}`);
+    const optMatches = matchOneToOne(expected.optional, deadlines);
+    const optFound = expected.optional.filter((o) => optMatches.has(o)).length;
+    console.log(`  Optional found: ${optFound} / ${expected.optional.length}`);
   }
 
-  // Show all extracted items
   console.log(`\nAll extracted items (${deadlines.length}):`);
   for (const d of deadlines) {
     const flag = d.needs_review ? " ⚠" : "";
@@ -152,7 +210,8 @@ async function evalCase(
     caseName: expected.case.split("(")[0].trim(),
     found,
     total: required.length,
-    invented: inventedDates.length,
+    caughtInvented,
+    wrongDateReachingStudent,
     wrongType,
   };
 }
@@ -170,7 +229,8 @@ async function main() {
     caseName: string;
     found: number;
     total: number;
-    invented: number;
+    caughtInvented: number;
+    wrongDateReachingStudent: number;
     wrongType: number;
   }> = [];
 
@@ -188,23 +248,29 @@ async function main() {
     results.push(result);
   }
 
-  // Summary report
   console.log(`\n${"=".repeat(60)}`);
   console.log("EVAL SUMMARY");
   console.log("=".repeat(60));
   let grandFound = 0;
   let grandTotal = 0;
-  let grandInvented = 0;
+  let grandCaught = 0;
+  let grandWrong = 0;
   for (const r of results) {
     const pct = r.total > 0 ? Math.round((r.found / r.total) * 100) : 0;
     console.log(
-      `  ${r.caseName}: ${r.found}/${r.total} (${pct}%)  invented=${r.invented}  wrong_type=${r.wrongType}`
+      `  ${r.caseName}: ${r.found}/${r.total} (${pct}%)` +
+        `  caught=${r.caughtInvented}  wrong_reaching_student=${r.wrongDateReachingStudent}` +
+        `  wrong_type=${r.wrongType}`
     );
     grandFound += r.found;
     grandTotal += r.total;
-    grandInvented += r.invented;
+    grandCaught += r.caughtInvented;
+    grandWrong += r.wrongDateReachingStudent;
   }
-  console.log(`\n  Total: ${grandFound}/${grandTotal}  invented=${grandInvented}`);
+  console.log(
+    `\n  Total: ${grandFound}/${grandTotal}` +
+      `  AI-invented caught=${grandCaught}  wrong_reaching_student=${grandWrong}`
+  );
   console.log("=".repeat(60));
 }
 

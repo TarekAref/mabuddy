@@ -10,6 +10,80 @@ export interface ProcessResult {
   warnings: string[];
 }
 
+/** Parse a YYYY-MM-DD string into a Date object (local calendar). */
+function parseLocal(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Format a Date to YYYY-MM-DD (local calendar). */
+function toIso(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const da = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${da}`;
+}
+
+/**
+ * Course-window check for a single due_date.
+ *
+ * If the date falls outside [startDate-14, endDate+14]:
+ *   - Try to find another year in which the same month/day falls inside the window.
+ *   - If found, replace the year and append "Year set from your course dates" to note.
+ *   - Otherwise clear due_date and mark needs_review.
+ *
+ * Returns the (possibly mutated) deadline.
+ */
+function applyWindowCheck(item: CheckedDeadline, startDate: string, endDate: string): CheckedDeadline {
+  if (item.due_date === null) return item;
+
+  const windowStart = parseLocal(startDate);
+  const windowEnd = parseLocal(endDate);
+  windowStart.setDate(windowStart.getDate() - 14);
+  windowEnd.setDate(windowEnd.getDate() + 14);
+
+  const dateVal = parseLocal(item.due_date);
+  if (dateVal >= windowStart && dateVal <= windowEnd) return item;
+
+  // Date is outside the window — try to find the right year for the same month/day.
+  const [, mmStr, ddStr] = item.due_date.split("-");
+  const mm = parseInt(mmStr, 10);
+  const dd = parseInt(ddStr, 10);
+
+  const startYear = parseLocal(startDate).getFullYear();
+  const endYear = parseLocal(endDate).getFullYear();
+
+  let shiftedDate: string | null = null;
+  for (let y = startYear - 1; y <= endYear + 1; y++) {
+    const candidate = new Date(y, mm - 1, dd);
+    // Skip impossible dates (e.g. Feb 30 would roll over)
+    if (candidate.getMonth() !== mm - 1 || candidate.getDate() !== dd) continue;
+    if (candidate >= windowStart && candidate <= windowEnd) {
+      shiftedDate = toIso(candidate);
+      break;
+    }
+  }
+
+  if (shiftedDate !== null) {
+    const yearNote = "Year set from your course dates";
+    return {
+      ...item,
+      due_date: shiftedDate,
+      note: item.note ? `${item.note} ${yearNote}` : yearNote,
+    };
+  }
+
+  // No valid year found — clear the date and flag for review
+  return {
+    ...item,
+    due_date: null,
+    needs_review: true,
+    note: item.note
+      ? `${item.note} Date outside course window - please check.`
+      : "Date outside course window - please check.",
+  };
+}
+
 /**
  * Full pipeline: extract deadlines from syllabus text, apply the student's
  * weekly due rule, check for a week-count mismatch, and mark weekly-rule
@@ -30,10 +104,15 @@ export async function processSyllabus(
   // Derive year from the course start date, not today.
   const year = Number(startDate.slice(0, 4));
 
-  const { deadlines, warnings } = await extractDeadlines(syllabusText, year);
+  const { deadlines: rawDeadlines, warnings } = await extractDeadlines(syllabusText, year);
+
+  // Apply course-window year-shifting to every item that has a date.
+  const windowChecked = rawDeadlines.map((d) =>
+    applyWindowCheck(d, startDate, endDate)
+  );
 
   const rule: WeeklyRule = { startDate, endDate, dueWeekday, dueTime };
-  let withDates = applyWeeklyRule(deadlines, rule);
+  let withDates = applyWeeklyRule(windowChecked, rule);
 
   const mismatchWarning = checkWeekMismatch(withDates, startDate, endDate);
   if (mismatchWarning) {
@@ -43,5 +122,26 @@ export async function processSyllabus(
     );
   }
 
-  return { deadlines: withDates, warnings };
+  // Any item still without a due_date gets needs_review and a note.
+  const final = withDates.map((d) => {
+    if (d.due_date !== null) return d;
+    if (d.needs_review) {
+      // Already flagged — only add the "Needs a date" note if not already present.
+      const dateNote = "Needs a date - please check.";
+      if (d.note?.includes(dateNote)) return d;
+      return {
+        ...d,
+        needs_review: true,
+        note: d.note ? `${d.note} ${dateNote}` : dateNote,
+      };
+    }
+    const dateNote = "Needs a date - please check.";
+    return {
+      ...d,
+      needs_review: true,
+      note: d.note ? `${d.note} ${dateNote}` : dateNote,
+    };
+  });
+
+  return { deadlines: final, warnings };
 }

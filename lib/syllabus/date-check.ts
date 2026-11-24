@@ -95,7 +95,8 @@ export function applyDateCheck(
       const invented = base.due_date;
       base.due_date = null;
       base.needs_review = true;
-      base.note = `AI suggested ${invented}, but it's not in the syllabus - please check.`;
+      const aiNote = `AI suggested ${invented}, but it's not in the syllabus - please check.`;
+      base.note = base.note ? `${base.note} ${aiNote}` : aiNote;
     }
 
     return base;

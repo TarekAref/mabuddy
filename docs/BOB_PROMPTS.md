@@ -207,3 +207,28 @@ Stop when: confirming deadlines creates quests, /today shows one step,
 Done adds blocks shown on /world, and Rough day shows one small step.
 List files changed in 5 lines or fewer.
 ```
+
+## Session 5d: close the weekly-rule gap (new chat)
+
+```
+/code
+Read docs/PLAN-PHASE2.md. The second eval found a wrong date reaching
+the student: Granite gave "Group presentations" week 14 instead of the
+exact dates (April 21 and 23), and the weekly rule turned week 14 into
+Sunday 2027-04-25. The eval did not count it because the item was not
+matched to the answer key.
+1. lib/syllabus/process.ts: if any item has a due_date taken from the
+   syllabus (source "syllabus"), mark every weekly-rule item
+   needs_review with the note "Date from your weekly rule - this syllabus
+   also lists exact dates, please check." Add a test.
+2. docs/prompts/extract-deadlines.md: add the rule "When a line gives a
+   week AND exact dates, use the exact dates as due_date (and still fill
+   week)." Do not add examples taken from docs/evals/.
+3. scripts/eval.ts: add a line "Unverified dates reaching student": items
+   not matched to the answer key that have a due_date and are not
+   needs_review; list them. Include it in the summary.
+4. scripts/eval.ts: when comparing titles, ignore "(day N)" and a plural
+   "s" ("Group presentations" matches "Group presentation (day 1)").
+   Add a test.
+Stop when npm test passes and npm run eval runs. Paste the EVAL SUMMARY.
+```

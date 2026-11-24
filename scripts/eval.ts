@@ -41,8 +41,33 @@ function normaliseTitle(t: string): string {
 }
 
 /**
+ * Split a title into word tokens, treating numbers as atomic tokens.
+ * "Module 11" → ["module", "11"]
+ * "Module 1" → ["module", "1"]
+ */
+function titleWords(t: string): string[] {
+  return normaliseTitle(t).match(/\d+|[a-z]+/g) ?? [];
+}
+
+/**
+ * Returns true when the two titles share "most" words using whole-word matching.
+ * Uses Jaccard similarity: |intersection| / |union| > 0.5 (strict majority).
+ * Numbers must match exactly (so "Module 1" does NOT match "Module 11").
+ */
+function titlesOverlap(a: string, b: string): boolean {
+  const wa = titleWords(a);
+  const wb = titleWords(b);
+  if (wa.length === 0 || wb.length === 0) return false;
+  const setA = new Set(wa);
+  const setB = new Set(wb);
+  const intersection = [...setA].filter((w) => setB.has(w)).length;
+  const union = new Set([...wa, ...wb]).size;
+  return intersection / union > 0.5;
+}
+
+/**
  * Match expected items to actual items one-to-one.
- * Priority: exact due_date match first, then title substring match.
+ * Priority: exact due_date match first, then majority-word-overlap title match.
  * Each actual item is consumed at most once.
  */
 function matchOneToOne(
@@ -64,13 +89,11 @@ function matchOneToOne(
     }
   }
 
-  // Pass 2: match unmatched expected items by title substring
+  // Pass 2: match unmatched expected items by majority-word-overlap
   for (const exp of expected) {
     if (result.has(exp)) continue;
-    const expTitle = normaliseTitle(exp.title);
     for (const act of remaining) {
-      const actTitle = normaliseTitle(act.title);
-      if (actTitle.includes(expTitle) || expTitle.includes(actTitle)) {
+      if (titlesOverlap(exp.title, act.title)) {
         result.set(exp, act);
         remaining.delete(act);
         break;
@@ -99,8 +122,14 @@ async function evalCase(
   console.log(`Case: ${expected.case}`);
   console.log("=".repeat(60));
 
-  const startDate = expected.start_date ?? "2026-08-17";
-  const endDate = expected.end_date ?? "2026-12-16";
+  if (!expected.start_date || !expected.end_date) {
+    throw new Error(
+      `Eval case "${expected.case}" is missing start_date or end_date. Add them to the expected JSON.`
+    );
+  }
+
+  const startDate = expected.start_date;
+  const endDate = expected.end_date;
 
   const { deadlines, warnings } = await processSyllabus(syllabusText, {
     startDate,

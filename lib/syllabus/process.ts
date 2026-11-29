@@ -114,6 +114,20 @@ export async function processSyllabus(
   const rule: WeeklyRule = { startDate, endDate, dueWeekday, dueTime };
   let withDates = applyWeeklyRule(windowChecked, rule);
 
+  // If the syllabus itself contains exact dates, weekly-rule dates are unverified.
+  const hasSyllabusDate = withDates.some(
+    (d) => d.source === "syllabus" && d.due_date !== null
+  );
+  if (hasSyllabusDate) {
+    const reviewNote =
+      "Date from your weekly rule - this syllabus also lists exact dates, please check.";
+    withDates = withDates.map((d) =>
+      d.source === "weekly-rule" && !d.needs_review
+        ? { ...d, needs_review: true, note: d.note ? `${d.note} ${reviewNote}` : reviewNote }
+        : d
+    );
+  }
+
   const mismatchWarning = checkWeekMismatch(withDates, startDate, endDate);
   if (mismatchWarning) {
     warnings.push(mismatchWarning);

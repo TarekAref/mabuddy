@@ -18,6 +18,7 @@ Return ONLY a JSON array, nothing else. Each item:
 
 Rules:
 - Only use a due_date if the syllabus states that exact date. Never guess a date.
+- When a line gives a week number AND exact dates, use the exact dates as due_date (and still fill week).
 - If only a week number is given, fill "week" and leave due_date null.
 - If a deadline is described another way (for example "by the 10% mark"), put it in "note".
 - Type rules:

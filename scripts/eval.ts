@@ -13,6 +13,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { processSyllabus } from "../lib/syllabus/process.ts";
 import type { CheckedDeadline } from "../lib/syllabus/types.ts";
+import { matchOneToOne } from "../lib/syllabus/match.ts";
 
 const EVALS_DIR = join(process.cwd(), "docs", "evals");
 
@@ -36,74 +37,6 @@ interface EvalCase {
   optional?: ExpectedDeadline[];
 }
 
-function normaliseTitle(t: string): string {
-  return t.toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-/**
- * Split a title into word tokens, treating numbers as atomic tokens.
- * "Module 11" → ["module", "11"]
- * "Module 1" → ["module", "1"]
- */
-function titleWords(t: string): string[] {
-  return normaliseTitle(t).match(/\d+|[a-z]+/g) ?? [];
-}
-
-/**
- * Returns true when the two titles share "most" words using whole-word matching.
- * Uses Jaccard similarity: |intersection| / |union| > 0.5 (strict majority).
- * Numbers must match exactly (so "Module 1" does NOT match "Module 11").
- */
-function titlesOverlap(a: string, b: string): boolean {
-  const wa = titleWords(a);
-  const wb = titleWords(b);
-  if (wa.length === 0 || wb.length === 0) return false;
-  const setA = new Set(wa);
-  const setB = new Set(wb);
-  const intersection = [...setA].filter((w) => setB.has(w)).length;
-  const union = new Set([...wa, ...wb]).size;
-  return intersection / union > 0.5;
-}
-
-/**
- * Match expected items to actual items one-to-one.
- * Priority: exact due_date match first, then majority-word-overlap title match.
- * Each actual item is consumed at most once.
- */
-function matchOneToOne(
-  expected: ExpectedDeadline[],
-  actual: CheckedDeadline[]
-): Map<ExpectedDeadline, CheckedDeadline> {
-  const remaining = new Set(actual);
-  const result = new Map<ExpectedDeadline, CheckedDeadline>();
-
-  // Pass 1: match by due_date (when both expected and actual have a date)
-  for (const exp of expected) {
-    if (!exp.due_date) continue;
-    for (const act of remaining) {
-      if (act.due_date === exp.due_date) {
-        result.set(exp, act);
-        remaining.delete(act);
-        break;
-      }
-    }
-  }
-
-  // Pass 2: match unmatched expected items by majority-word-overlap
-  for (const exp of expected) {
-    if (result.has(exp)) continue;
-    for (const act of remaining) {
-      if (titlesOverlap(exp.title, act.title)) {
-        result.set(exp, act);
-        remaining.delete(act);
-        break;
-      }
-    }
-  }
-
-  return result;
-}
-
 async function evalCase(
   syllabusPath: string,
   expectedPath: string
@@ -113,6 +46,7 @@ async function evalCase(
   total: number;
   caughtInvented: number;
   wrongDateReachingStudent: number;
+  unverifiedDates: number;
   wrongType: number;
 }> {
   const syllabusText = readFileSync(syllabusPath, "utf8");
@@ -206,6 +140,20 @@ async function evalCase(
     }
   }
 
+  // Build the set of actual items matched to any expected item (required + optional).
+  const allExpected = [
+    ...required,
+    ...(expected.optional ?? []),
+  ];
+  const allMatches = matchOneToOne(allExpected, deadlines);
+  const matchedActuals = new Set(allMatches.values());
+
+  // Unverified dates: extracted items NOT matched to the answer key, have a due_date, and are NOT needs_review.
+  const unverifiedItems = deadlines.filter(
+    (d) => !matchedActuals.has(d) && d.due_date !== null && !d.needs_review
+  );
+  const unverifiedDates = unverifiedItems.length;
+
   console.log(`\nResults:`);
   console.log(`  Found:    ${found} / ${required.length}`);
   if (missed.length > 0) {
@@ -213,6 +161,14 @@ async function evalCase(
   }
   console.log(`  AI-invented dates caught by check:   ${caughtInvented}`);
   console.log(`  Wrong dates reaching student:        ${wrongDateReachingStudent}`);
+  if (unverifiedDates > 0) {
+    console.log(`  Unverified dates reaching student:   ${unverifiedDates}`);
+    for (const d of unverifiedItems) {
+      console.log(`    - "${d.title}" — ${d.due_date}`);
+    }
+  } else {
+    console.log(`  Unverified dates reaching student:   0`);
+  }
   if (wrongType > 0) {
     console.log(`  Wrong types: ${wrongType}`);
   }
@@ -241,6 +197,7 @@ async function evalCase(
     total: required.length,
     caughtInvented,
     wrongDateReachingStudent,
+    unverifiedDates,
     wrongType,
   };
 }
@@ -260,6 +217,7 @@ async function main() {
     total: number;
     caughtInvented: number;
     wrongDateReachingStudent: number;
+    unverifiedDates: number;
     wrongType: number;
   }> = [];
 
@@ -284,21 +242,24 @@ async function main() {
   let grandTotal = 0;
   let grandCaught = 0;
   let grandWrong = 0;
+  let grandUnverified = 0;
   for (const r of results) {
     const pct = r.total > 0 ? Math.round((r.found / r.total) * 100) : 0;
     console.log(
       `  ${r.caseName}: ${r.found}/${r.total} (${pct}%)` +
         `  caught=${r.caughtInvented}  wrong_reaching_student=${r.wrongDateReachingStudent}` +
-        `  wrong_type=${r.wrongType}`
+        `  unverified=${r.unverifiedDates}  wrong_type=${r.wrongType}`
     );
     grandFound += r.found;
     grandTotal += r.total;
     grandCaught += r.caughtInvented;
     grandWrong += r.wrongDateReachingStudent;
+    grandUnverified += r.unverifiedDates;
   }
   console.log(
     `\n  Total: ${grandFound}/${grandTotal}` +
-      `  AI-invented caught=${grandCaught}  wrong_reaching_student=${grandWrong}`
+      `  AI-invented caught=${grandCaught}  wrong_reaching_student=${grandWrong}` +
+      `  unverified_dates=${grandUnverified}`
   );
   console.log("=".repeat(60));
 }

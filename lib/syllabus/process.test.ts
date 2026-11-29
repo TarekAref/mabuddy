@@ -231,3 +231,66 @@ describe("no-date fallback (item 2)", () => {
     assert.equal(count, 1);
   });
 });
+
+// --- Item 4: weekly-rule items are needs_review when syllabus has exact dates ---
+
+describe("hasSyllabusDate guard (weekly-rule needs_review)", () => {
+  // Replicate the guard logic from processSyllabus without calling the network.
+  function applyHasSyllabusDateGuard(items: CheckedDeadline[]): CheckedDeadline[] {
+    const hasSyllabusDate = items.some(
+      (d) => d.source === "syllabus" && d.due_date !== null
+    );
+    if (!hasSyllabusDate) return items;
+    const reviewNote =
+      "Date from your weekly rule - this syllabus also lists exact dates, please check.";
+    return items.map((d) =>
+      d.source === "weekly-rule" && !d.needs_review
+        ? { ...d, needs_review: true, note: d.note ? `${d.note} ${reviewNote}` : reviewNote }
+        : d
+    );
+  }
+
+  it("marks weekly-rule items needs_review when a syllabus item has an exact date", () => {
+    const items: CheckedDeadline[] = [
+      makeItem({ source: "syllabus", due_date: "2027-04-21", title: "Group presentation (day 1)" }),
+      makeItem({ source: "weekly-rule", due_date: "2027-04-25", title: "Group presentations", needs_review: false }),
+    ];
+    const result = applyHasSyllabusDateGuard(items);
+    const weeklyItem = result.find((d) => d.source === "weekly-rule")!;
+    assert.equal(weeklyItem.needs_review, true);
+    assert.ok(weeklyItem.note?.includes("Date from your weekly rule"));
+    assert.ok(weeklyItem.note?.includes("exact dates, please check"));
+  });
+
+  it("does NOT mark needs_review when no syllabus item has an exact date", () => {
+    const items: CheckedDeadline[] = [
+      makeItem({ source: "syllabus", due_date: null, title: "Some item" }),
+      makeItem({ source: "weekly-rule", due_date: "2027-04-25", title: "Weekly item", needs_review: false }),
+    ];
+    const result = applyHasSyllabusDateGuard(items);
+    const weeklyItem = result.find((d) => d.source === "weekly-rule")!;
+    assert.equal(weeklyItem.needs_review, false);
+  });
+
+  it("preserves existing note when adding the review note", () => {
+    const items: CheckedDeadline[] = [
+      makeItem({ source: "syllabus", due_date: "2027-02-05", title: "Quiz" }),
+      makeItem({ source: "weekly-rule", due_date: "2027-02-08", title: "HW", note: "original", needs_review: false }),
+    ];
+    const result = applyHasSyllabusDateGuard(items);
+    const weeklyItem = result.find((d) => d.source === "weekly-rule")!;
+    assert.ok(weeklyItem.note?.includes("original"));
+    assert.ok(weeklyItem.note?.includes("Date from your weekly rule"));
+  });
+
+  it("does not double-flag already needs_review weekly-rule items", () => {
+    const items: CheckedDeadline[] = [
+      makeItem({ source: "syllabus", due_date: "2027-02-05", title: "Quiz" }),
+      makeItem({ source: "weekly-rule", due_date: "2027-02-08", title: "HW", needs_review: true, note: "already flagged" }),
+    ];
+    const result = applyHasSyllabusDateGuard(items);
+    const weeklyItem = result.find((d) => d.source === "weekly-rule")!;
+    // needs_review stays true, but the new note is NOT appended again
+    assert.equal(weeklyItem.note, "already flagged");
+  });
+});

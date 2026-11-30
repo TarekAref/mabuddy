@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { deadlines as sampleDeadlines } from "@/lib/sample-data";
 import type { CheckedDeadline } from "@/lib/syllabus/types";
+import { loadDeadlines, saveDeadlines, saveQuests } from "@/lib/store";
+import { questsFromDeadlines } from "@/lib/quests/from-deadlines";
 
 interface Result {
   deadlines: CheckedDeadline[];
@@ -45,6 +48,7 @@ function toChecked(d: (typeof sampleDeadlines)[number]): CheckedDeadline {
 }
 
 export default function ConfirmPage() {
+  const router = useRouter();
   const [state, setState] = useState<PageState>({ status: "loading" });
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const initRef = useRef(false);
@@ -61,7 +65,11 @@ export default function ConfirmPage() {
       // ignore parse / access errors
     }
 
-    const deadlines = result ? result.deadlines : sampleDeadlines.map(toChecked);
+    // If we have a sessionStorage result use that; otherwise load from store / sample
+    const deadlines: CheckedDeadline[] = result
+      ? result.deadlines
+      : loadDeadlines();
+
     setState({
       status: "ready",
       result,
@@ -93,13 +101,16 @@ export default function ConfirmPage() {
   }
 
   function handleSave() {
-    const updated = deadlines
+    const updated: CheckedDeadline[] = deadlines
       .filter((d) => included[d.id])
       .map((d) => ({ ...d, due_date: dates[d.id] || null }));
 
+    const quests = questsFromDeadlines(updated);
+
     try {
-      sessionStorage.setItem("mabuddy_deadlines", JSON.stringify(updated));
-      setSaveMsg(`Saved ${updated.length} deadline${updated.length === 1 ? "" : "s"}.`);
+      saveDeadlines(updated);
+      saveQuests(quests);
+      router.push("/today");
     } catch {
       setSaveMsg("Could not save — please try again.");
     }

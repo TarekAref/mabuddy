@@ -1,56 +1,214 @@
-import { course, deadlines } from "@/lib/sample-data";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { deadlines as sampleDeadlines } from "@/lib/sample-data";
+import type { CheckedDeadline } from "@/lib/syllabus/types";
+
+interface Result {
+  deadlines: CheckedDeadline[];
+  warnings: string[];
+}
+
+type PageState =
+  | { status: "loading" }
+  | {
+      status: "ready";
+      result: Result | null;
+      dates: Record<string, string>;
+      included: Record<string, boolean>;
+    };
+
+function buildDateMap(deadlines: CheckedDeadline[]): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const d of deadlines) map[d.id] = d.due_date ?? "";
+  return map;
+}
+
+function buildIncludedMap(deadlines: CheckedDeadline[]): Record<string, boolean> {
+  const map: Record<string, boolean> = {};
+  for (const d of deadlines) map[d.id] = true;
+  return map;
+}
+
+function toChecked(d: (typeof sampleDeadlines)[number]): CheckedDeadline {
+  return {
+    id: d.id,
+    title: d.title,
+    type: d.type as CheckedDeadline["type"],
+    due_date: d.due_date,
+    week: d.week,
+    weight_percent: d.weight_percent,
+    note: d.note,
+    needs_review: d.needs_review,
+    source: "syllabus" as const,
+  };
+}
 
 export default function ConfirmPage() {
+  const [state, setState] = useState<PageState>({ status: "loading" });
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const initRef = useRef(false);
+
+  useEffect(() => {
+    if (initRef.current) return;
+    initRef.current = true;
+
+    let result: Result | null = null;
+    try {
+      const raw = sessionStorage.getItem("mabuddy_result");
+      if (raw) result = JSON.parse(raw) as Result;
+    } catch {
+      // ignore parse / access errors
+    }
+
+    const deadlines = result ? result.deadlines : sampleDeadlines.map(toChecked);
+    setState({
+      status: "ready",
+      result,
+      dates: buildDateMap(deadlines),
+      included: buildIncludedMap(deadlines),
+    });
+  }, []);
+
+  if (state.status === "loading") return null;
+
+  const { result, dates, included } = state;
+  const deadlines: CheckedDeadline[] = result
+    ? result.deadlines
+    : sampleDeadlines.map(toChecked);
+  const warnings: string[] = result?.warnings ?? [];
+
+  function setDate(id: string, value: string) {
+    setState((prev) => {
+      if (prev.status !== "ready") return prev;
+      return { ...prev, dates: { ...prev.dates, [id]: value } };
+    });
+  }
+
+  function setIncluded(id: string, value: boolean) {
+    setState((prev) => {
+      if (prev.status !== "ready") return prev;
+      return { ...prev, included: { ...prev.included, [id]: value } };
+    });
+  }
+
+  function handleSave() {
+    const updated = deadlines
+      .filter((d) => included[d.id])
+      .map((d) => ({ ...d, due_date: dates[d.id] || null }));
+
+    try {
+      sessionStorage.setItem("mabuddy_deadlines", JSON.stringify(updated));
+      setSaveMsg(`Saved ${updated.length} deadline${updated.length === 1 ? "" : "s"}.`);
+    } catch {
+      setSaveMsg("Could not save — please try again.");
+    }
+  }
+
   return (
     <main className="max-w-3xl mx-auto p-8">
       <h1 className="text-2xl font-semibold mb-2">Confirm deadlines</h1>
-      <p className="text-gray-600 mb-6">{course.name}</p>
+      {!result && (
+        <p className="text-sm text-gray-500 mb-4">
+          No syllabus result found — showing sample data.
+        </p>
+      )}
+
+      {warnings.length > 0 && (
+        <section aria-label="Warnings" className="mb-6 flex flex-col gap-2">
+          {warnings.map((w, i) => (
+            <div
+              key={i}
+              role="alert"
+              className="text-sm text-yellow-900 border border-yellow-400 bg-yellow-50 rounded px-4 py-3"
+            >
+              {w}
+            </div>
+          ))}
+        </section>
+      )}
 
       <ul className="flex flex-col gap-4">
-        {deadlines.map((d) => (
-          <li key={d.id} className="border border-gray-200 rounded p-4">
-            <div className="flex flex-wrap items-start gap-3">
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input type="checkbox" defaultChecked aria-label={`Include "${d.title}"`} />
-                <span>{d.title}</span>
-              </label>
+        {deadlines.map((d) => {
+          const dateVal = dates[d.id] ?? "";
+          const reviewBadge = d.needs_review
+            ? dateVal === ""
+              ? "Needs a date"
+              : "Please check this date"
+            : null;
 
-              <span className="text-xs text-gray-500 self-center capitalize">{d.type}</span>
+          return (
+            <li key={d.id} className="border border-gray-200 rounded p-4">
+              <div className="flex flex-wrap items-start gap-3">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={included[d.id] ?? true}
+                    onChange={(e) => setIncluded(d.id, e.target.checked)}
+                    aria-label={`Include "${d.title}"`}
+                  />
+                  <span>{d.title}</span>
+                </label>
 
-              {d.week != null && (
-                <span className="text-xs text-gray-500 self-center">Week {d.week}</span>
-              )}
-            </div>
+                <span className="text-xs text-gray-500 self-center capitalize">{d.type}</span>
 
-            <div className="mt-2">
-              <label
-                htmlFor={`date-${d.id}`}
-                className="block text-xs text-gray-600 mb-1"
-              >
-                Due date
-              </label>
-              <input
-                id={`date-${d.id}`}
-                type="date"
-                defaultValue={d.due_date ?? ""}
-                aria-label={`Due date for ${d.title}`}
-                className="text-sm border border-gray-300 rounded p-1"
-              />
-            </div>
-
-            {d.needs_review && (
-              <div className="mt-2">
-                {d.note && (
-                  <p className="text-sm text-gray-700">{d.note}</p>
+                {d.week != null && (
+                  <span className="text-xs text-gray-500 self-center">Week {d.week}</span>
                 )}
-                <span className="inline-block mt-1 px-2 py-0.5 text-xs font-semibold border border-yellow-500 text-yellow-800 bg-yellow-50 rounded">
-                  Needs a date — please check
-                </span>
+
+                {d.source === "weekly-rule" && (
+                  <span className="inline-block px-2 py-0.5 text-xs font-semibold border border-blue-400 text-blue-800 bg-blue-50 rounded">
+                    Date from your weekly rule
+                  </span>
+                )}
               </div>
-            )}
-          </li>
-        ))}
+
+              <div className="mt-2">
+                <label
+                  htmlFor={`date-${d.id}`}
+                  className="block text-xs text-gray-600 mb-1"
+                >
+                  Due date
+                </label>
+                <input
+                  id={`date-${d.id}`}
+                  type="date"
+                  value={dateVal}
+                  onChange={(e) => setDate(d.id, e.target.value)}
+                  aria-label={`Due date for ${d.title}`}
+                  className="text-sm border border-gray-300 rounded p-1"
+                />
+              </div>
+
+              {reviewBadge !== null && (
+                <div className="mt-2">
+                  {d.note && (
+                    <p className="text-sm text-gray-700">{d.note}</p>
+                  )}
+                  <span className="inline-block mt-1 px-2 py-0.5 text-xs font-semibold border border-yellow-500 text-yellow-800 bg-yellow-50 rounded">
+                    {reviewBadge}
+                  </span>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
+
+      <div className="mt-8 flex items-center gap-4">
+        <button
+          type="button"
+          onClick={handleSave}
+          className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded"
+        >
+          Save my deadlines
+        </button>
+        {saveMsg && (
+          <p role="status" className="text-sm text-gray-700">
+            {saveMsg}
+          </p>
+        )}
+      </div>
     </main>
   );
 }

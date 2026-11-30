@@ -21,8 +21,7 @@ function dueLabel(dueDate: string, now: Date): string {
   );
 
   if (diffDays < 0) {
-    const days = Math.abs(diffDays);
-    return `overdue by ${days} day${days !== 1 ? "s" : ""}`;
+    return "from earlier — let's pick up from here";
   }
 
   if (diffDays === 0) return "due today";

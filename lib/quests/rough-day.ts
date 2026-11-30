@@ -1,7 +1,12 @@
 import type { Quest, Step } from "./types.ts";
 
-const ROUGH_DAY_MESSAGE =
-  "Tough day. Just this one small thing, then rest.";
+const SHORT_STEP_MESSAGE = "Tough day. Just this one small thing, then rest.";
+const LONG_STEP_MESSAGE = "Tough day. Just start this one — even 10 minutes counts.";
+
+function roughDayMessage(step: Step | null): string {
+  if (step === null || step.minutes <= 15) return SHORT_STEP_MESSAGE;
+  return LONG_STEP_MESSAGE;
+}
 
 export interface RoughDayResult {
   step: Step | null;
@@ -86,7 +91,7 @@ export function roughDay(quests: Quest[], now: Date): RoughDayResult {
   return {
     step: chosen.step,
     quest: chosen.quest,
-    message: ROUGH_DAY_MESSAGE,
+    message: roughDayMessage(chosen.step),
     quests: snoozedQuests,
   };
 }

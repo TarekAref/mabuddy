@@ -10,10 +10,14 @@ type PageState =
   | { status: "ready"; progress: Progress; nextBoss: string | null };
 
 function findNextBoss(quests: Quest[]): string | null {
-  const bosses = quests
+  // Dated boss quests first (sorted by date), then undated boss quests.
+  const dated = quests
     .filter((q) => q.is_boss && !q.done && q.due_date !== null)
     .sort((a, b) => (a.due_date! < b.due_date! ? -1 : 1));
-  return bosses[0]?.title ?? null;
+  if (dated.length > 0) return dated[0].title;
+
+  const undated = quests.find((q) => q.is_boss && !q.done && q.due_date === null);
+  return undated?.title ?? null;
 }
 
 export default function WorldPage() {
@@ -44,7 +48,13 @@ export default function WorldPage() {
         <dt className="font-medium">Bosses defeated</dt>
         <dd>{progress.bosses_defeated}</dd>
         <dt className="font-medium">Next boss quest</dt>
-        <dd>{nextBoss ?? "None — all bosses defeated!"}</dd>
+        <dd>
+          {nextBoss !== null
+            ? nextBoss
+            : progress.bosses_defeated > 0
+            ? "All bosses defeated!"
+            : "No boss quests yet"}
+        </dd>
       </dl>
 
       <PhaserCanvasLoader />

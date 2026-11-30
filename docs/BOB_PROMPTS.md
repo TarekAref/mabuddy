@@ -232,3 +232,32 @@ matched to the answer key.
    Add a test.
 Stop when npm test passes and npm run eval runs. Paste the EVAL SUMMARY.
 ```
+
+---
+
+# Bob prompts for Phase 4 (plan: docs/PLAN-PHASE4.md)
+
+## Session 10: world layout + tests (no Phaser, no React)
+
+```
+/code
+Read AGENTS.md and docs/PLAN-PHASE4.md.
+Build Part A only: lib/world/layout.ts, lib/world/describe.ts and a
+*.test.ts file for each, covering every case listed under Tests.
+Pure functions, no new packages, no changes to app/.
+Stop when `npm test` passes. List files changed in 5 lines or fewer.
+```
+
+## Session 11: draw the world
+
+```
+/code
+Read AGENTS.md and docs/PLAN-PHASE4.md.
+Build Part B only: PhaserCanvas draws the layout from lib/world, new
+blocks drop in (no animation with prefers-reduced-motion), last seen
+blocks saved via lib/store.ts, the description as aria-label and visible
+text, /world passes the layout, and /today links "See your world".
+Keep the cancelled flag and cleanup in PhaserCanvas. No new packages.
+Stop when the pages build and npm test passes.
+List files changed in 5 lines or fewer.
+```

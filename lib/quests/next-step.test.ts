@@ -116,7 +116,10 @@ describe("chooseNextStep", () => {
     const result = chooseNextStep(quests, NOW);
     assert.ok(result !== null);
     assert.equal(result.step.id, "s1");
-    assert.ok(result.dueLabel.includes("overdue"), `expected overdue label, got "${result.dueLabel}"`);
+    assert.ok(
+      result.dueLabel.includes("from earlier"),
+      `expected past-date label, got "${result.dueLabel}"`
+    );
   });
 
   it("'needs a date' quests come last", () => {

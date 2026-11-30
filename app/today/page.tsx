@@ -2,15 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { loadQuests, saveQuests, loadProgress, saveProgress } from "@/lib/store";
-import { chooseNextStep } from "@/lib/quests/next-step";
+import { chooseNextStep, type NextStepResult } from "@/lib/quests/next-step";
 import { completeStep } from "@/lib/quests/rewards";
 import { notNow, roughDay } from "@/lib/quests/rough-day";
-import type { Quest } from "@/lib/quests/types";
-import type { Progress } from "@/lib/quests/types";
+import type { Quest, Progress } from "@/lib/quests/types";
 
 type PageState =
   | { status: "loading" }
-  | { status: "ready"; quests: Quest[]; progress: Progress; msg: string | null };
+  | {
+      status: "ready";
+      quests: Quest[];
+      progress: Progress;
+      msg: string | null;
+      /** Step pinned by roughDay until Done or Not now clears it. */
+      pinnedStepId: string | null;
+    };
 
 export default function TodayPage() {
   const [state, setState] = useState<PageState>({ status: "loading" });
@@ -24,14 +30,41 @@ export default function TodayPage() {
       quests: loadQuests(),
       progress: loadProgress(),
       msg: null,
+      pinnedStepId: null,
     });
   }, []);
 
   if (state.status === "loading") return null;
 
-  const { quests, progress, msg } = state;
+  const { quests, progress, msg, pinnedStepId } = state;
   const now = new Date();
-  const next = chooseNextStep(quests, now);
+
+  // Resolve what to show: pinned step (from roughDay) or the normal next step.
+  let next: NextStepResult | null = chooseNextStep(quests, now);
+
+  if (pinnedStepId !== null) {
+    // Find the pinned step in current quests (may be snoozed but we still show it).
+    for (const quest of quests) {
+      const step = quest.steps.find((s) => s.id === pinnedStepId && !s.done);
+      if (step) {
+        next = {
+          step,
+          quest,
+          minutes: step.minutes,
+          dueLabel: quest.due_date
+            ? chooseNextStep([quest], now)?.dueLabel ?? "needs a date"
+            : "needs a date",
+        };
+        break;
+      }
+    }
+  }
+
+  // Determine empty-state kind.
+  const hasUnfinishedSteps = quests.some(
+    (q) => !q.done && q.steps.some((s) => !s.done)
+  );
+  const allQuestsDone = quests.every((q) => q.done);
 
   function handleDone() {
     if (!next) return;
@@ -44,28 +77,45 @@ export default function TodayPage() {
     const earned = newProgress.blocks - progress.blocks;
     saveQuests(newQuests);
     saveProgress(newProgress);
-    setState({ status: "ready", quests: newQuests, progress: newProgress, msg: `+${earned} block${earned !== 1 ? "s" : ""}` });
+    setState({
+      status: "ready",
+      quests: newQuests,
+      progress: newProgress,
+      msg: `+${earned} block${earned !== 1 ? "s" : ""}`,
+      pinnedStepId: null,
+    });
   }
 
   function handleNotNow() {
     if (!next) return;
     const newQuests = notNow(quests, next.step.id, new Date());
     saveQuests(newQuests);
-    setState({ status: "ready", quests: newQuests, progress, msg: null });
+    setState({ status: "ready", quests: newQuests, progress, msg: null, pinnedStepId: null });
   }
 
   function handleRoughDay() {
     const result = roughDay(quests, new Date());
     saveQuests(result.quests);
-    setState({ status: "ready", quests: result.quests, progress, msg: result.message });
+    setState({
+      status: "ready",
+      quests: result.quests,
+      progress,
+      msg: result.message,
+      pinnedStepId: result.step?.id ?? null,
+    });
   }
 
+  // Empty-state: nothing to show right now.
   if (!next) {
+    const emptyMsg = allQuestsDone
+      ? "All done for now — great work!"
+      : "Nothing right now — snoozed tasks come back later.";
     return (
       <main className="max-w-2xl mx-auto p-8">
         <h1 className="text-2xl font-semibold mb-6">Today</h1>
-        <p className="text-gray-700" role="status">
-          All done for now — great work! Check back tomorrow.
+        {/* roughDay with no step still shows its message */}
+        <p role="status" className="text-gray-700">
+          {msg ?? emptyMsg}
         </p>
       </main>
     );
@@ -111,11 +161,9 @@ export default function TodayPage() {
           </button>
         </div>
 
-        {msg && (
-          <p role="status" className="text-sm font-medium text-gray-800 mt-1">
-            {msg}
-          </p>
-        )}
+        <p role="status" aria-live="polite" className="text-sm font-medium text-gray-800 mt-1 min-h-[1.25rem]">
+          {msg ?? ""}
+        </p>
       </div>
     </main>
   );

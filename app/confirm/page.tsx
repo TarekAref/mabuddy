@@ -214,11 +214,9 @@ export default function ConfirmPage() {
         >
           Save my deadlines
         </button>
-        {saveMsg && (
-          <p role="status" className="text-sm text-gray-700">
-            {saveMsg}
-          </p>
-        )}
+        <p role="status" aria-live="polite" className="text-sm text-gray-700 min-h-[1.25rem]">
+          {saveMsg ?? ""}
+        </p>
       </div>
     </main>
   );

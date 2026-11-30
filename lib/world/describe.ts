@@ -40,6 +40,8 @@ export function describeWorld(layout: WorldLayout): string {
   if (nextLocked) {
     const lockedName = ISLAND_NAMES[nextLocked.theme] ?? nextLocked.theme;
     sentence += ` Defeat a boss quest to unlock the ${lockedName}.`;
+  } else {
+    sentence += ` You've unlocked every island!`;
   }
 
   return sentence;

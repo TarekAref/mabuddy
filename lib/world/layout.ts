@@ -46,6 +46,10 @@ function fillOrder(theme: IslandTheme): Tile[] {
 }
 
 export function worldLayout(blocks: number, bossesDefeated: number): WorldLayout {
+  // Clamp both inputs to non-negative whole numbers.
+  blocks = Math.max(0, Math.floor(blocks));
+  bossesDefeated = Math.max(0, Math.floor(bossesDefeated));
+
   const unlockedCount = Math.min(1 + bossesDefeated, THEMES.length);
 
   // Build island list: all unlocked + 1 locked (if not already at max)

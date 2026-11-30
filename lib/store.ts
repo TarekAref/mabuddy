@@ -9,6 +9,7 @@ import type { Quest, Progress } from "@/lib/quests/types";
 const KEY_DEADLINES = "mabuddy_deadlines";
 const KEY_QUESTS = "mabuddy_quests";
 const KEY_PROGRESS = "mabuddy_progress";
+const KEY_LAST_SEEN_BLOCKS = "mabuddy_last_seen_blocks";
 
 // --- Fallback data ------------------------------------------------------------
 
@@ -92,6 +93,26 @@ export function loadProgress(): Progress {
 export function saveProgress(progress: Progress): void {
   try {
     localStorage.setItem(KEY_PROGRESS, JSON.stringify(progress));
+  } catch {
+    // ignore
+  }
+}
+
+// --- Last seen blocks --------------------------------------------------------
+
+export function loadLastSeenBlocks(): number {
+  try {
+    const raw = localStorage.getItem(KEY_LAST_SEEN_BLOCKS);
+    if (raw !== null) return parseInt(raw, 10) || 0;
+  } catch {
+    // ignore
+  }
+  return 0;
+}
+
+export function saveLastSeenBlocks(count: number): void {
+  try {
+    localStorage.setItem(KEY_LAST_SEEN_BLOCKS, String(count));
   } catch {
     // ignore
   }

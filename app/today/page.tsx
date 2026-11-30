@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { loadQuests, saveQuests, loadProgress, saveProgress } from "@/lib/store";
 import { chooseNextStep, type NextStepResult } from "@/lib/quests/next-step";
 import { completeStep } from "@/lib/quests/rewards";
@@ -14,6 +15,8 @@ type PageState =
       quests: Quest[];
       progress: Progress;
       msg: string | null;
+      /** If the last Done earned blocks, how many. Used to show "See your world". */
+      blocksEarned: number | null;
       /** Step pinned by roughDay until Done or Not now clears it. */
       pinnedStepId: string | null;
     };
@@ -30,13 +33,14 @@ export default function TodayPage() {
       quests: loadQuests(),
       progress: loadProgress(),
       msg: null,
+      blocksEarned: null,
       pinnedStepId: null,
     });
   }, []);
 
   if (state.status === "loading") return null;
 
-  const { quests, progress, msg, pinnedStepId } = state;
+  const { quests, progress, msg, blocksEarned, pinnedStepId } = state;
   const now = new Date();
 
   // Resolve what to show: pinned step (from roughDay) or the normal next step.
@@ -82,6 +86,7 @@ export default function TodayPage() {
       quests: newQuests,
       progress: newProgress,
       msg: `+${earned} block${earned !== 1 ? "s" : ""}`,
+      blocksEarned: earned,
       pinnedStepId: null,
     });
   }
@@ -90,7 +95,7 @@ export default function TodayPage() {
     if (!next) return;
     const newQuests = notNow(quests, next.step.id, new Date());
     saveQuests(newQuests);
-    setState({ status: "ready", quests: newQuests, progress, msg: null, pinnedStepId: null });
+    setState({ status: "ready", quests: newQuests, progress, msg: null, blocksEarned: null, pinnedStepId: null });
   }
 
   function handleRoughDay() {
@@ -101,6 +106,7 @@ export default function TodayPage() {
       quests: result.quests,
       progress,
       msg: result.message,
+      blocksEarned: null,
       pinnedStepId: result.step?.id ?? null,
     });
   }
@@ -163,6 +169,14 @@ export default function TodayPage() {
 
         <p role="status" aria-live="polite" className="text-sm font-medium text-gray-800 mt-1 min-h-[1.25rem]">
           {msg ?? ""}
+          {blocksEarned !== null && blocksEarned > 0 && (
+            <>
+              {" "}
+              <Link href="/world" className="underline text-blue-700 hover:text-blue-900">
+                See your world
+              </Link>
+            </>
+          )}
         </p>
       </div>
     </main>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { loadProgress, loadQuests } from "@/lib/store";
 import type { Progress, Quest } from "@/lib/quests/types";
+import { worldLayout } from "@/lib/world/layout";
 import PhaserCanvasLoader from "@/app/components/PhaserCanvasLoader";
 
 type PageState =
@@ -35,6 +36,7 @@ export default function WorldPage() {
   if (state.status === "loading") return null;
 
   const { progress, nextBoss } = state;
+  const layout = worldLayout(progress.blocks, progress.bosses_defeated);
 
   return (
     <main className="max-w-3xl mx-auto p-8">
@@ -57,7 +59,7 @@ export default function WorldPage() {
         </dd>
       </dl>
 
-      <PhaserCanvasLoader />
+      <PhaserCanvasLoader layout={layout} />
     </main>
   );
 }

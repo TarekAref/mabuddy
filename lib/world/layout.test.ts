@@ -168,3 +168,32 @@ describe("worldLayout: overflow across multiple islands", () => {
     assert.equal(beach!.tiles.length, 60);
   });
 });
+
+describe("worldLayout: input clamping", () => {
+  it("negative blocks (-3) treated as 0", () => {
+    const { islands, overflow } = worldLayout(-3, 0);
+    assert.equal(islands[0].tiles.length, 0);
+    assert.equal(overflow, 0);
+  });
+
+  it("fractional blocks (2.7) treated as 2", () => {
+    const { islands } = worldLayout(2.7, 0);
+    assert.equal(islands[0].tiles.length, 2);
+  });
+
+  it("negative bossesDefeated (-3) treated as 0", () => {
+    const { islands } = worldLayout(0, -3);
+    assert.equal(islands.length, 2);
+    assert.equal(islands[1].locked, true);
+  });
+
+  it("fractional bossesDefeated (2.7) treated as 2", () => {
+    const { islands } = worldLayout(0, 2.7);
+    // 1 + 2 = 3 unlocked + 1 locked Snow
+    assert.equal(islands.length, 4);
+    assert.equal(islands[2].theme, "forest");
+    assert.equal(islands[2].locked, false);
+    assert.equal(islands[3].theme, "snow");
+    assert.equal(islands[3].locked, true);
+  });
+});

@@ -68,6 +68,12 @@ describe("describeWorld: many blocks", () => {
     assert.ok(!text.includes("Defeat"), `got: ${text}`);
   });
 
+  it("says 'You've unlocked every island!' when all 4 are unlocked", () => {
+    const layout = worldLayout(10, 3);
+    const text = describeWorld(layout);
+    assert.ok(text.includes("You've unlocked every island!"), `got: ${text}`);
+  });
+
   it("overflow blocks count toward total in description", () => {
     const layout = worldLayout(65, 0);
     const text = describeWorld(layout);

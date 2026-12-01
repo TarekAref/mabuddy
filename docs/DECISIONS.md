@@ -11,6 +11,7 @@ scope change, and written here once approved.
 | 3 | 2026-11-30 | Phase 4 world is simple: finishing quests adds blocks to a visible grid. Full Minecraft-style game goes on the roadmap. | Time; the core story is deadlines → quests → blocks. | Tarek |
 | 4 | 2026-11-30 | If IBM Cloud access isn't fixed in time, record the demo locally with Granite via Ollama instead of a live website. | The challenge requires a working prototype and a video, not a live link. | Tarek |
 | 5 | 2026-11-30 | Data is kept in the browser (localStorage), no database. | Simple and enough for a demo; no student data leaves the device. | Tarek |
+| 6 | 2026-11-30 | World growth: a new island unlocks every 60 blocks (not per boss). Each boss defeated adds a landmark (tower, flag, ...) to the student's newest island. | Playtest: 112 blocks filled the Meadow and the rest became "+52 more"; with bosses at the end of term (finals), the world would stall for months. | Tarek |
 
 ## Earlier design decisions (for the project page)
 

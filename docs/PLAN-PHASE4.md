@@ -61,3 +61,26 @@ All in `lib/world/`, no React, no Phaser, with `node:test` tests.
 - Doing steps on /today and opening /world shows the new tiles dropping
   onto the Meadow; defeating a boss shows the Beach unlocked; the sentence
   under the canvas matches what is drawn.
+
+---
+
+## Update — decision #6 (Nov 30): islands unlock by blocks, bosses add landmarks  → Bob Session 12
+
+Playtesting showed the world stalls when islands only unlock per boss.
+
+- [ ] **`layout.ts`** — unlocked islands = 1 + floor(blocks / 60), max 4
+  (bossesDefeated no longer unlocks islands). The next locked island is
+  still shown faintly. Blocks beyond 4 islands go to `overflow`.
+- [ ] **Landmarks** — `layout.landmarks`: one per boss defeated, kinds in
+  order tower, flag, tree, tower, ... placed on the newest unlocked island
+  (top area, spread out so they don't overlap; at most 6 per island).
+- [ ] **`describe.ts`** — e.g. "Your world has 112 blocks on 2 islands,
+  the Meadow and the Beach, and 1 landmark. 8 more blocks to unlock the
+  Forest." With all islands: "You've unlocked every island!"
+- [ ] **Drawing** — landmarks drawn as simple shapes (tower: tall rectangle;
+  flag: pole and triangle; tree: trunk and circle); island name under each
+  island; locked island shows "Locked — N more blocks".
+- [ ] **Tests** — 59 blocks → 1 island; 60 → Meadow full and Beach
+  unlocked (empty); 112 → Meadow 60 + Beach 52; 240 → 4 islands; 241 →
+  overflow 1; bosses add landmarks but no islands; landmark kinds cycle;
+  description wording for these cases.

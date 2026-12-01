@@ -261,3 +261,19 @@ Keep the cancelled flag and cleanup in PhaserCanvas. No new packages.
 Stop when the pages build and npm test passes.
 List files changed in 5 lines or fewer.
 ```
+
+## Session 12: islands unlock by blocks, bosses add landmarks
+
+```
+/code
+Read AGENTS.md, docs/DECISIONS.md (#6) and the "Update — decision #6"
+section at the end of docs/PLAN-PHASE4.md. Build exactly that: the
+layout and description changes with their tests, then the drawing
+changes in app/components/PhaserCanvas.tsx (landmarks, island names,
+"Locked — N more blocks"). In app/world/page.tsx, wrap the layout in
+useMemo keyed on blocks and bossesDefeated so the game does not restart
+on re-render. Keep the cancelled flag, cleanup and reduced-motion check.
+No new packages.
+Stop when npm test passes and the pages build.
+List files changed in 5 lines or fewer.
+```

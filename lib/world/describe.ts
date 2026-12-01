@@ -7,11 +7,7 @@ const ISLAND_NAMES: Record<string, string> = {
   snow: "Snow",
 };
 
-const UNLOCK_NEXT: Record<string, string> = {
-  meadow: "Beach",
-  beach: "Forest",
-  forest: "Snow",
-};
+const CAPACITY = 60;
 
 export function describeWorld(layout: WorldLayout): string {
   const unlocked = layout.islands.filter((i) => !i.locked);
@@ -20,8 +16,11 @@ export function describeWorld(layout: WorldLayout): string {
   const totalBlocks = unlocked.reduce((sum, i) => sum + i.tiles.length, 0) + layout.overflow;
   const islandCount = unlocked.length;
 
+  const totalLandmarks = unlocked.reduce((sum, i) => sum + i.landmarks.length, 0);
+
   const blockWord = totalBlocks === 1 ? "block" : "blocks";
   const islandWord = islandCount === 1 ? "island" : "islands";
+  const landmarkWord = totalLandmarks === 1 ? "landmark" : "landmarks";
 
   const islandNames = unlocked.map((i) => ISLAND_NAMES[i.theme] ?? i.theme);
   let islandPhrase: string;
@@ -35,11 +34,19 @@ export function describeWorld(layout: WorldLayout): string {
     islandPhrase = `${rest}, and the ${last}`;
   }
 
-  let sentence = `Your world has ${totalBlocks} ${blockWord} on ${islandCount} ${islandWord}, ${islandPhrase}.`;
+  let sentence = `Your world has ${totalBlocks} ${blockWord} on ${islandCount} ${islandWord}, ${islandPhrase}`;
+  if (totalLandmarks > 0) {
+    sentence += `, and ${totalLandmarks} ${landmarkWord}`;
+  }
+  sentence += `.`;
 
   if (nextLocked) {
     const lockedName = ISLAND_NAMES[nextLocked.theme] ?? nextLocked.theme;
-    sentence += ` Defeat a boss quest to unlock the ${lockedName}.`;
+    // How many more blocks to reach the next multiple of CAPACITY that unlocks this island?
+    const blocksOnIslands = unlocked.reduce((sum, i) => sum + i.tiles.length, 0);
+    const neededTotal = islandCount * CAPACITY; // blocks to unlock next island
+    const moreBlocks = neededTotal - blocksOnIslands;
+    sentence += ` ${moreBlocks} more block${moreBlocks === 1 ? "" : "s"} to unlock the ${lockedName}.`;
   } else {
     sentence += ` You've unlocked every island!`;
   }

@@ -5,7 +5,7 @@ import type { WorldLayout } from "@/lib/world/layout";
 import { describeWorld } from "@/lib/world/describe";
 import { loadLastSeenBlocks, saveLastSeenBlocks } from "@/lib/store";
 
-// Island palette: fill color and locked tint
+// Island palette: fill color
 const ISLAND_COLORS: Record<string, number> = {
   meadow: 0x4ade80,  // green
   beach:  0xfcd34d,  // sand/yellow
@@ -13,11 +13,22 @@ const ISLAND_COLORS: Record<string, number> = {
   snow:   0xbae6fd,  // pale blue
 };
 
+// Island display names
+const ISLAND_NAMES: Record<string, string> = {
+  meadow: "Meadow",
+  beach:  "Beach",
+  forest: "Forest",
+  snow:   "Snow",
+};
+
+const CAPACITY = 60;
+
 const TILE_SIZE = 14;
 const TILE_GAP  = 1;
-const ISLAND_GAP = 24;
+const ISLAND_GAP = 32;
 const COLS = 10;
 const ROWS = 6;
+const LABEL_H = 18; // height reserved for the island name label below
 
 const ISLAND_W = COLS * (TILE_SIZE + TILE_GAP) - TILE_GAP;
 const ISLAND_H = ROWS * (TILE_SIZE + TILE_GAP) - TILE_GAP;
@@ -40,7 +51,8 @@ export default function PhaserCanvas({ layout }: Props) {
 
       const totalIslands = layout.islands.length;
       const canvasW = totalIslands * ISLAND_W + (totalIslands - 1) * ISLAND_GAP + 32;
-      const canvasH = ISLAND_H + 48; // extra for labels + overflow text
+      // Extra height: label below each island + room for overflow text
+      const canvasH = ISLAND_H + LABEL_H + 32;
 
       const reducedMotion =
         typeof window !== "undefined" &&
@@ -70,6 +82,15 @@ export default function PhaserCanvas({ layout }: Props) {
               const originX = 16 + islandIdx * (ISLAND_W + ISLAND_GAP);
               const originY = 8;
 
+              // Island name label (below the grid)
+              const displayName = ISLAND_NAMES[island.theme] ?? island.theme;
+              scene.add
+                .text(originX + ISLAND_W / 2, originY + ISLAND_H + 4, displayName, {
+                  fontSize: "11px",
+                  color: island.locked ? "#6677aa" : "#ccddff",
+                })
+                .setOrigin(0.5, 0);
+
               if (island.locked) {
                 // Draw faint outline
                 const rect = scene.add.rectangle(
@@ -81,10 +102,20 @@ export default function PhaserCanvas({ layout }: Props) {
                 rect.setStrokeStyle(1, 0x555577, 0.5);
                 rect.setFillStyle(0x222244, 0.3);
 
+                // "Locked — N more blocks"
+                const unlocked = layout.islands.filter((i) => !i.locked);
+                const islandsNeeded = unlocked.length; // this island index = unlocked.length
+                const blocksOnIslands = unlocked.reduce((s, i) => s + i.tiles.length, 0);
+                const neededTotal = islandsNeeded * CAPACITY;
+                const moreBlocks = neededTotal - blocksOnIslands;
+                const lockedLabel = `Locked — ${moreBlocks} more block${moreBlocks === 1 ? "" : "s"}`;
+
                 scene.add
-                  .text(originX + ISLAND_W / 2, originY + ISLAND_H / 2, "Locked", {
-                    fontSize: "13px",
+                  .text(originX + ISLAND_W / 2, originY + ISLAND_H / 2, lockedLabel, {
+                    fontSize: "11px",
                     color: "#6677aa",
+                    align: "center",
+                    wordWrap: { width: ISLAND_W - 8 },
                   })
                   .setOrigin(0.5, 0.5);
               } else {
@@ -116,6 +147,33 @@ export default function PhaserCanvas({ layout }: Props) {
                     });
                   }
                 });
+
+                // Draw landmarks (tower, flag, tree) in the top area
+                island.landmarks.forEach((lm) => {
+                  const lx = originX + lm.x * ISLAND_W;
+                  const ly = originY + lm.y * ISLAND_H;
+
+                  if (lm.kind === "tower") {
+                    // Tall rectangle
+                    scene.add.rectangle(lx, ly, 6, 14, 0xd4a373).setOrigin(0.5, 1);
+                    scene.add.rectangle(lx, ly - 14, 10, 5, 0xa0785a).setOrigin(0.5, 1);
+                  } else if (lm.kind === "flag") {
+                    // Pole
+                    scene.add.rectangle(lx, ly, 2, 14, 0xd4c5a0).setOrigin(0.5, 1);
+                    // Triangle flag: draw as a small rectangle to keep it simple
+                    scene.add.triangle(
+                      lx + 1, ly - 14,
+                      0, 0,
+                      10, 4,
+                      0, 8,
+                      0xe63946,
+                    ).setOrigin(0, 0.5);
+                  } else {
+                    // tree: trunk + circle crown
+                    scene.add.rectangle(lx, ly, 4, 8, 0x8b5e3c).setOrigin(0.5, 1);
+                    scene.add.circle(lx, ly - 8, 7, 0x2d6a4f);
+                  }
+                });
               }
             });
 
@@ -123,7 +181,7 @@ export default function PhaserCanvas({ layout }: Props) {
             if (layout.overflow > 0) {
               scene.add.text(
                 canvasW / 2,
-                canvasH - 12,
+                canvasH - 8,
                 `+${layout.overflow} more`,
                 { fontSize: "12px", color: "#aaaacc" },
               ).setOrigin(0.5, 1);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { loadProgress, loadQuests } from "@/lib/store";
 import type { Progress, Quest } from "@/lib/quests/types";
 import { worldLayout } from "@/lib/world/layout";
@@ -36,7 +36,11 @@ export default function WorldPage() {
   if (state.status === "loading") return null;
 
   const { progress, nextBoss } = state;
-  const layout = worldLayout(progress.blocks, progress.bosses_defeated);
+  // Memoize so the Phaser game is not recreated on unrelated re-renders.
+  const layout = useMemo(
+    () => worldLayout(progress.blocks, progress.bosses_defeated),
+    [progress.blocks, progress.bosses_defeated],
+  );
 
   return (
     <main className="max-w-3xl mx-auto p-8">

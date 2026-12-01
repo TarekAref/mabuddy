@@ -26,6 +26,12 @@ describe("worldLayout: 0 blocks", () => {
     const { islands } = worldLayout(0, 0);
     assert.equal(islands[1].tiles.length, 0);
   });
+
+  it("all islands have landmarks array", () => {
+    const { islands } = worldLayout(0, 0);
+    assert.ok(Array.isArray(islands[0].landmarks));
+    assert.ok(Array.isArray(islands[1].landmarks));
+  });
 });
 
 describe("worldLayout: 1 block sits in the bottom row, center", () => {
@@ -72,10 +78,40 @@ describe("worldLayout: 12 blocks fill bottom row then 2 above", () => {
   });
 });
 
-describe("worldLayout: 60 blocks fill the Meadow", () => {
+describe("worldLayout: 59 blocks → 1 island", () => {
+  it("only Meadow (unlocked) + locked Beach", () => {
+    const { islands } = worldLayout(59, 0);
+    assert.equal(islands.length, 2);
+    assert.equal(islands[0].locked, false);
+    assert.equal(islands[1].locked, true);
+  });
+
+  it("Meadow has 59 tiles", () => {
+    const { islands } = worldLayout(59, 0);
+    assert.equal(islands[0].tiles.length, 59);
+  });
+
+  it("overflow is 0", () => {
+    const { overflow } = worldLayout(59, 0);
+    assert.equal(overflow, 0);
+  });
+});
+
+describe("worldLayout: 60 blocks → Meadow full, Beach unlocked (empty)", () => {
   it("Meadow has 60 tiles", () => {
     const { islands } = worldLayout(60, 0);
     assert.equal(islands[0].tiles.length, 60);
+  });
+
+  it("Beach is unlocked (not locked)", () => {
+    const { islands } = worldLayout(60, 0);
+    assert.equal(islands[1].theme, "beach");
+    assert.equal(islands[1].locked, false);
+  });
+
+  it("Beach has 0 tiles", () => {
+    const { islands } = worldLayout(60, 0);
+    assert.equal(islands[1].tiles.length, 0);
   });
 
   it("overflow is 0", () => {
@@ -83,7 +119,7 @@ describe("worldLayout: 60 blocks fill the Meadow", () => {
     assert.equal(overflow, 0);
   });
 
-  it("all 6 rows and all 10 columns are covered", () => {
+  it("all 6 rows and all 10 columns are covered on Meadow", () => {
     const { islands } = worldLayout(60, 0);
     const rows = new Set(islands[0].tiles.map((t) => t.row));
     const cols = new Set(islands[0].tiles.map((t) => t.col));
@@ -92,10 +128,17 @@ describe("worldLayout: 60 blocks fill the Meadow", () => {
   });
 });
 
-describe("worldLayout: 61st block with 0 bosses → overflow", () => {
-  it("overflow is 1", () => {
+describe("worldLayout: 61st block with 0 bosses → Beach unlocked", () => {
+  it("overflow is 0 (Beach is now unlocked)", () => {
     const { overflow } = worldLayout(61, 0);
-    assert.equal(overflow, 1);
+    assert.equal(overflow, 0);
+  });
+
+  it("Beach has 1 tile", () => {
+    const { islands } = worldLayout(61, 0);
+    const beach = islands.find((i) => i.theme === "beach");
+    assert.ok(beach);
+    assert.equal(beach.tiles.length, 1);
   });
 
   it("Meadow still has 60 tiles", () => {
@@ -104,68 +147,135 @@ describe("worldLayout: 61st block with 0 bosses → overflow", () => {
   });
 });
 
-describe("worldLayout: 61st block with 1 boss → starts the Beach", () => {
-  it("overflow is 0", () => {
-    const { overflow } = worldLayout(61, 1);
-    assert.equal(overflow, 0);
-  });
-
-  it("Beach has 1 tile", () => {
-    const { islands } = worldLayout(61, 1);
-    const beach = islands.find((i) => i.theme === "beach");
-    assert.ok(beach);
-    assert.equal(beach.tiles.length, 1);
-  });
-
+describe("worldLayout: 112 blocks → Meadow 60 + Beach 52", () => {
   it("Meadow has 60 tiles", () => {
-    const { islands } = worldLayout(61, 1);
+    const { islands } = worldLayout(112, 0);
     const meadow = islands.find((i) => i.theme === "meadow");
     assert.equal(meadow!.tiles.length, 60);
   });
 
-  it("Beach is not locked", () => {
-    const { islands } = worldLayout(61, 1);
+  it("Beach has 52 tiles", () => {
+    const { islands } = worldLayout(112, 0);
     const beach = islands.find((i) => i.theme === "beach");
-    assert.equal(beach!.locked, false);
+    assert.ok(beach);
+    assert.equal(beach.tiles.length, 52);
+  });
+
+  it("overflow is 0", () => {
+    const { overflow } = worldLayout(112, 0);
+    assert.equal(overflow, 0);
+  });
+
+  it("Forest is locked", () => {
+    const { islands } = worldLayout(112, 0);
+    const forest = islands.find((i) => i.theme === "forest");
+    assert.ok(forest);
+    assert.equal(forest.locked, true);
   });
 });
 
-describe("worldLayout: never more than 4 islands", () => {
-  it("4 bosses → exactly 4 islands, no locked one appended", () => {
-    const { islands } = worldLayout(0, 4);
-    assert.equal(islands.length, 4);
-  });
-
-  it("100 bosses → still 4 islands", () => {
-    const { islands } = worldLayout(0, 100);
-    assert.equal(islands.length, 4);
-  });
-
-  it("3 bosses → 4 unlocked islands + no locked island", () => {
-    const { islands } = worldLayout(0, 3);
+describe("worldLayout: 240 blocks → 4 islands all unlocked", () => {
+  it("exactly 4 islands, none locked", () => {
+    const { islands } = worldLayout(240, 0);
     assert.equal(islands.length, 4);
     assert.ok(islands.every((i) => !i.locked));
   });
 
-  it("2 bosses → 3 unlocked + locked Snow", () => {
-    const { islands } = worldLayout(0, 2);
+  it("overflow is 0", () => {
+    const { overflow } = worldLayout(240, 0);
+    assert.equal(overflow, 0);
+  });
+});
+
+describe("worldLayout: 241 blocks → overflow 1", () => {
+  it("overflow is 1", () => {
+    const { overflow } = worldLayout(241, 0);
+    assert.equal(overflow, 1);
+  });
+
+  it("Snow has 60 tiles", () => {
+    const { islands } = worldLayout(241, 0);
+    const snow = islands.find((i) => i.theme === "snow");
+    assert.ok(snow);
+    assert.equal(snow.tiles.length, 60);
+  });
+});
+
+describe("worldLayout: never more than 4 islands", () => {
+  it("240+ blocks → exactly 4 islands, no locked one appended", () => {
+    const { islands } = worldLayout(240, 0);
+    assert.equal(islands.length, 4);
+  });
+
+  it("1000 blocks → still 4 islands, all unlocked", () => {
+    const { islands } = worldLayout(1000, 0);
+    assert.equal(islands.length, 4);
+    assert.ok(islands.every((i) => !i.locked));
+  });
+
+  it("3 islands unlocked → 4th locked Snow shown", () => {
+    const { islands } = worldLayout(120, 0);
+    // 1 + floor(120/60) = 3 unlocked
     assert.equal(islands.length, 4);
     assert.equal(islands[3].theme, "snow");
     assert.equal(islands[3].locked, true);
   });
 });
 
-describe("worldLayout: overflow across multiple islands", () => {
-  it("120 blocks with 0 bosses → 60 overflow", () => {
-    const { overflow } = worldLayout(120, 0);
-    assert.equal(overflow, 60);
+describe("worldLayout: landmarks — bosses add landmarks but no extra islands", () => {
+  it("1 boss defeated → 1 landmark on the newest unlocked island", () => {
+    const { islands } = worldLayout(0, 1);
+    // 0 blocks → only Meadow unlocked (newest), Beach locked
+    const meadow = islands[0];
+    assert.equal(meadow.landmarks.length, 1);
+    assert.equal(meadow.landmarks[0].kind, "tower");
   });
 
-  it("120 blocks with 1 boss → 0 overflow, Beach full", () => {
-    const { islands, overflow } = worldLayout(120, 1);
-    assert.equal(overflow, 0);
+  it("bosses don't change island count (still block-based)", () => {
+    // 0 blocks → 1 unlocked island regardless of bosses
+    const { islands } = worldLayout(0, 3);
+    const unlocked = islands.filter((i) => !i.locked);
+    assert.equal(unlocked.length, 1);
+  });
+
+  it("3 bosses → 3 landmarks: tower, flag, tree", () => {
+    const { islands } = worldLayout(0, 3);
+    const meadow = islands[0];
+    assert.equal(meadow.landmarks.length, 3);
+    assert.equal(meadow.landmarks[0].kind, "tower");
+    assert.equal(meadow.landmarks[1].kind, "flag");
+    assert.equal(meadow.landmarks[2].kind, "tree");
+  });
+
+  it("landmark kinds cycle after 3: 4th is tower again", () => {
+    const { islands } = worldLayout(0, 4);
+    const meadow = islands[0];
+    assert.equal(meadow.landmarks.length, 4);
+    assert.equal(meadow.landmarks[3].kind, "tower");
+  });
+
+  it("at most 6 landmarks per island (capped)", () => {
+    const { islands } = worldLayout(0, 10);
+    const meadow = islands[0];
+    assert.equal(meadow.landmarks.length, 6);
+  });
+
+  it("landmarks go on the newest (last unlocked) island", () => {
+    // 60 blocks → Meadow full, Beach unlocked (newest)
+    const { islands } = worldLayout(60, 2);
     const beach = islands.find((i) => i.theme === "beach");
-    assert.equal(beach!.tiles.length, 60);
+    const meadow = islands.find((i) => i.theme === "meadow");
+    assert.ok(beach);
+    assert.ok(meadow);
+    assert.equal(beach.landmarks.length, 2);
+    assert.equal(meadow.landmarks.length, 0);
+  });
+
+  it("each landmark has x and y positions", () => {
+    const { islands } = worldLayout(0, 2);
+    const lm = islands[0].landmarks[0];
+    assert.ok(typeof lm.x === "number");
+    assert.ok(typeof lm.y === "number");
   });
 });
 
@@ -181,19 +291,16 @@ describe("worldLayout: input clamping", () => {
     assert.equal(islands[0].tiles.length, 2);
   });
 
-  it("negative bossesDefeated (-3) treated as 0", () => {
+  it("negative bossesDefeated (-3) treated as 0, no landmarks", () => {
     const { islands } = worldLayout(0, -3);
     assert.equal(islands.length, 2);
     assert.equal(islands[1].locked, true);
+    assert.equal(islands[0].landmarks.length, 0);
   });
 
-  it("fractional bossesDefeated (2.7) treated as 2", () => {
+  it("fractional bossesDefeated (2.7) treated as 2 → 2 landmarks", () => {
     const { islands } = worldLayout(0, 2.7);
-    // 1 + 2 = 3 unlocked + 1 locked Snow
-    assert.equal(islands.length, 4);
-    assert.equal(islands[2].theme, "forest");
-    assert.equal(islands[2].locked, false);
-    assert.equal(islands[3].theme, "snow");
-    assert.equal(islands[3].locked, true);
+    // 0 blocks → 1 unlocked island, Meadow gets 2 landmarks
+    assert.equal(islands[0].landmarks.length, 2);
   });
 });

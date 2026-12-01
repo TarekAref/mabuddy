@@ -1,4 +1,5 @@
 export type IslandTheme = "meadow" | "beach" | "forest" | "snow";
+export type LandmarkKind = "tower" | "flag" | "tree";
 
 export interface Tile {
   island: IslandTheme;
@@ -6,10 +7,19 @@ export interface Tile {
   row: number; // 0-indexed, 0 = top
 }
 
+export interface Landmark {
+  kind: LandmarkKind;
+  /** x position within the island grid (fractional, 0–1) */
+  x: number;
+  /** y position within the island grid (fractional, 0–1) */
+  y: number;
+}
+
 export interface Island {
   theme: IslandTheme;
   locked: boolean;
   tiles: Tile[];
+  landmarks: Landmark[];
 }
 
 export interface WorldLayout {
@@ -21,6 +31,18 @@ const THEMES: IslandTheme[] = ["meadow", "beach", "forest", "snow"];
 const COLS = 10;
 const ROWS = 6;
 const CAPACITY = COLS * ROWS; // 60
+
+const LANDMARK_KINDS: LandmarkKind[] = ["tower", "flag", "tree"];
+
+/** Spread positions (x, y) for up to 6 landmarks in the top area of an island */
+const LANDMARK_POSITIONS: Array<{ x: number; y: number }> = [
+  { x: 0.5,  y: 0.12 },
+  { x: 0.25, y: 0.18 },
+  { x: 0.75, y: 0.18 },
+  { x: 0.15, y: 0.08 },
+  { x: 0.85, y: 0.08 },
+  { x: 0.5,  y: 0.25 },
+];
 
 /**
  * Returns fill order for a 10×6 grid:
@@ -50,16 +72,17 @@ export function worldLayout(blocks: number, bossesDefeated: number): WorldLayout
   blocks = Math.max(0, Math.floor(blocks));
   bossesDefeated = Math.max(0, Math.floor(bossesDefeated));
 
-  const unlockedCount = Math.min(1 + bossesDefeated, THEMES.length);
+  // Decision #6: islands unlock by blocks (every 60 blocks), max 4.
+  const unlockedCount = Math.min(1 + Math.floor(blocks / CAPACITY), THEMES.length);
 
   // Build island list: all unlocked + 1 locked (if not already at max)
   const islands: Island[] = [];
   for (let i = 0; i < THEMES.length; i++) {
     if (i < unlockedCount) {
-      islands.push({ theme: THEMES[i], locked: false, tiles: [] });
+      islands.push({ theme: THEMES[i], locked: false, tiles: [], landmarks: [] });
     } else if (i === unlockedCount) {
       // The next locked island
-      islands.push({ theme: THEMES[i], locked: true, tiles: [] });
+      islands.push({ theme: THEMES[i], locked: true, tiles: [], landmarks: [] });
       break;
     }
   }
@@ -78,6 +101,23 @@ export function worldLayout(blocks: number, bossesDefeated: number): WorldLayout
 
   if (remaining > 0) {
     overflow = remaining;
+  }
+
+  // Decision #6: each boss adds a landmark to the newest unlocked island.
+  // Landmark kinds cycle: tower, flag, tree, tower, ...
+  // At most 6 landmarks per island.
+  if (bossesDefeated > 0) {
+    const newestIsland = islands.filter((i) => !i.locked).slice(-1)[0];
+    if (newestIsland) {
+      const count = Math.min(bossesDefeated, LANDMARK_POSITIONS.length);
+      for (let b = 0; b < count; b++) {
+        newestIsland.landmarks.push({
+          kind: LANDMARK_KINDS[b % LANDMARK_KINDS.length],
+          x: LANDMARK_POSITIONS[b].x,
+          y: LANDMARK_POSITIONS[b].y,
+        });
+      }
+    }
   }
 
   return { islands, overflow };

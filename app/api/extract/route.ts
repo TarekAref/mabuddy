@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { processSyllabus } from "@/lib/syllabus/process";
+import { checkSyllabusInput } from "@/lib/syllabus/input-check";
 
 interface RequestBody {
   text: string;
@@ -20,11 +21,27 @@ export async function POST(req: NextRequest) {
 
   const { text, startDate, endDate, dueWeekday, dueTime } = body;
 
+  if (
+    typeof text !== "string" ||
+    typeof startDate !== "string" ||
+    typeof endDate !== "string"
+  ) {
+    return NextResponse.json(
+      { error: "text, startDate and endDate must be strings" },
+      { status: 400 }
+    );
+  }
+
   if (!text || !startDate || !endDate) {
     return NextResponse.json(
       { error: "text, startDate and endDate are required" },
       { status: 400 }
     );
+  }
+
+  const inputError = checkSyllabusInput({ text, startDate, endDate });
+  if (inputError) {
+    return NextResponse.json({ error: inputError }, { status: 400 });
   }
 
   try {

@@ -60,3 +60,48 @@ describe("titlesOverlap (eval title matching)", () => {
     assert.equal(titlesOverlap("Reading Quizzes", "Reading Quiz 1"), false);
   });
 });
+
+import { matchOneToOne } from "./match.ts";
+import type { CheckedDeadline } from "./types.ts";
+
+function makeActual(title: string, overrides: Partial<CheckedDeadline> = {}): CheckedDeadline {
+  return {
+    id: `act-${title}`,
+    title,
+    type: "other",
+    due_date: null,
+    week: null,
+    weight_percent: null,
+    note: null,
+    needs_review: false,
+    source: "syllabus",
+    ...overrides,
+  };
+}
+
+describe("matchOneToOne — pass 3 (subset word match)", () => {
+  it('"Wireshark lab" matches "Wireshark lab: capture HTTP traffic (week 6)"', () => {
+    const expected = [{ title: "Wireshark lab", due_date: null }];
+    const actual = [makeActual("Wireshark lab: capture HTTP traffic (week 6)")];
+    const result = matchOneToOne(expected, actual);
+    assert.ok(result.has(expected[0]), "expected item should be matched");
+  });
+
+  it('"Module 1" does NOT match "Module 11 quiz" via pass 3', () => {
+    // "1" and "11" are different number tokens, so pass 3 must NOT match.
+    const expected = [{ title: "Module 1", due_date: null }];
+    const actual = [makeActual("Module 11 quiz")];
+    const result = matchOneToOne(expected, actual);
+    assert.equal(result.has(expected[0]), false, "Module 1 must not match Module 11 quiz");
+  });
+
+  it("one actual item cannot match two expected items (one-to-one)", () => {
+    const exp1 = { title: "Wireshark lab", due_date: null };
+    const exp2 = { title: "Wireshark lab", due_date: null };
+    const actual = [makeActual("Wireshark lab: capture HTTP traffic (week 6)")];
+    const result = matchOneToOne([exp1, exp2], actual);
+    // Only one of the two expected items can be matched
+    const matchCount = [result.has(exp1), result.has(exp2)].filter(Boolean).length;
+    assert.equal(matchCount, 1, "only one expected item should match the single actual item");
+  });
+});

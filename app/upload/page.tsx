@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { checkSyllabusInput } from "@/lib/syllabus/input-check";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -19,6 +20,13 @@ export default function UploadPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const inputError = checkSyllabusInput({ text, startDate, endDate });
+    if (inputError) {
+      setError(inputError);
+      return;
+    }
+
     setLoading(true);
 
     try {

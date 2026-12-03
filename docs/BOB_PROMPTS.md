@@ -277,3 +277,34 @@ No new packages.
 Stop when npm test passes and the pages build.
 List files changed in 5 lines or fewer.
 ```
+
+---
+
+# Bob prompts for polish (plan: docs/PLAN-POLISH.md)
+
+## Session 13: input check, flag reasons, fairer eval, prompt rules, Node pin
+
+```
+/code
+Read AGENTS.md and docs/PLAN-POLISH.md.
+Build Part A only, in the order listed: input check (lib + route +
+upload page), the weekly-rule note in process.ts, the third matching
+pass in match.ts, the two prompt rules, and the Node pin.
+Add the tests listed for each. No new packages.
+Run `npm run eval` before the prompt change and after it.
+Stop when npm test passes and the pages build. Paste both EVAL SUMMARY
+blocks and list files changed in 5 lines or fewer.
+```
+
+## Session 14: dark mode and island edges
+
+```
+/code
+Read AGENTS.md and docs/PLAN-POLISH.md.
+Build Part B only: dark: partners for every color class in app/**/*.tsx
+using the mapping in the plan, and the sandy island edge in
+app/components/PhaserCanvas.tsx. Do not change layout, wording or logic.
+Keep the cancelled flag, cleanup and reduced-motion check.
+Stop when the pages build and npm test passes.
+List files changed in 5 lines or fewer.
+```

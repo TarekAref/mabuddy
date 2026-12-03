@@ -33,6 +33,9 @@ Rules:
   (like "quizzes 15%"), use null and mention the group weight in "note".
 - When a date has no year, use {{YEAR}}.
 - Do not invent anything.
+- Skip lines that only describe grading (like "Participation 10%" or
+  "Grade scale: A = 90-100"). They are not deadlines.
+- Keep titles short, as the syllabus names them. Put extra detail in note.
 
 Examples of type assignment:
   "Units 3 and 4 readings" → type: "assignment"

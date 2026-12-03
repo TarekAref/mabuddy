@@ -1,6 +1,7 @@
 import { describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { applyDateCheck } from "./date-check.ts";
+import { flagWeekMismatch } from "./process.ts";
 import type { ExtractedDeadline } from "./types.ts";
 
 // --- Item 3: date-check appends to existing note ---
@@ -292,5 +293,47 @@ describe("hasSyllabusDate guard (weekly-rule needs_review)", () => {
     const weeklyItem = result.find((d) => d.source === "weekly-rule")!;
     // needs_review stays true, but the new note is NOT appended again
     assert.equal(weeklyItem.note, "already flagged");
+  });
+});
+
+// --- Mismatch note test ---
+
+describe("mismatch note on weekly-rule items", () => {
+  it("weekly-rule items get the mismatch note", () => {
+    const items: CheckedDeadline[] = [
+      makeItem({ source: "weekly-rule", due_date: "2027-02-07", title: "Module 1" }),
+    ];
+    const result = flagWeekMismatch(items);
+    assert.equal(result[0].needs_review, true);
+    assert.ok(result[0].note?.includes("doesn't match your course dates"), `got: ${result[0].note}`);
+  });
+
+  it("non-weekly-rule items are not changed", () => {
+    const items: CheckedDeadline[] = [
+      makeItem({ source: "syllabus", due_date: "2027-02-05", title: "Quiz" }),
+    ];
+    const result = flagWeekMismatch(items);
+    assert.equal(result[0].needs_review, false);
+    assert.equal(result[0].note, null);
+  });
+
+  it("note is not duplicated if already present", () => {
+    const mismatchNote =
+      "Date from your weekly rule - the number of weeks in your syllabus doesn't match your course dates, please check.";
+    const items: CheckedDeadline[] = [
+      makeItem({ source: "weekly-rule", due_date: "2027-02-07", title: "HW", note: mismatchNote }),
+    ];
+    const result = flagWeekMismatch(items);
+    const count = (result[0].note?.match(/doesn't match your course dates/g) ?? []).length;
+    assert.equal(count, 1);
+  });
+
+  it("existing note is preserved and mismatch note appended", () => {
+    const items: CheckedDeadline[] = [
+      makeItem({ source: "weekly-rule", due_date: "2027-02-07", title: "HW", note: "prior note" }),
+    ];
+    const result = flagWeekMismatch(items);
+    assert.ok(result[0].note?.includes("prior note"), "original note preserved");
+    assert.ok(result[0].note?.includes("doesn't match your course dates"), "mismatch note appended");
   });
 });

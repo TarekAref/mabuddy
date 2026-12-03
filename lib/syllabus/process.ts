@@ -84,6 +84,26 @@ function applyWindowCheck(item: CheckedDeadline, startDate: string, endDate: str
   };
 }
 
+const MISMATCH_NOTE =
+  "Date from your weekly rule - the number of weeks in your syllabus doesn't match your course dates, please check.";
+
+/**
+ * Flags every weekly-rule item with needs_review and the mismatch note.
+ * Does not duplicate the note if it is already present.
+ * Pure function — exported for unit tests.
+ */
+export function flagWeekMismatch(items: CheckedDeadline[]): CheckedDeadline[] {
+  return items.map((d) => {
+    if (d.source !== "weekly-rule") return d;
+    if (d.note?.includes(MISMATCH_NOTE)) return { ...d, needs_review: true };
+    return {
+      ...d,
+      needs_review: true,
+      note: d.note ? `${d.note} ${MISMATCH_NOTE}` : MISMATCH_NOTE,
+    };
+  });
+}
+
 /**
  * Full pipeline: extract deadlines from syllabus text, apply the student's
  * weekly due rule, check for a week-count mismatch, and mark weekly-rule
@@ -131,9 +151,7 @@ export async function processSyllabus(
   const mismatchWarning = checkWeekMismatch(withDates, startDate, endDate);
   if (mismatchWarning) {
     warnings.push(mismatchWarning);
-    withDates = withDates.map((d) =>
-      d.source === "weekly-rule" ? { ...d, needs_review: true } : d
-    );
+    withDates = flagWeekMismatch(withDates);
   }
 
   // Any item still without a due_date gets needs_review and a note.

@@ -91,5 +91,21 @@ export function matchOneToOne<T extends MatchableExpected>(
     }
   }
 
+  // Pass 3: every word of the expected title appears in the actual title
+  // (subset match — handles "Wireshark lab" ⊆ "Wireshark lab: capture HTTP traffic")
+  for (const exp of expected) {
+    if (result.has(exp)) continue;
+    const expWords = titleWords(exp.title);
+    if (expWords.length === 0) continue;
+    for (const act of remaining) {
+      const actWords = new Set(titleWords(act.title));
+      if (expWords.every((w) => actWords.has(w))) {
+        result.set(exp, act);
+        remaining.delete(act);
+        break;
+      }
+    }
+  }
+
   return result;
 }

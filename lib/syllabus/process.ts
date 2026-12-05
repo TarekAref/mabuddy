@@ -34,7 +34,7 @@ function toIso(d: Date): string {
  *
  * Returns the (possibly mutated) deadline.
  */
-function applyWindowCheck(item: CheckedDeadline, startDate: string, endDate: string): CheckedDeadline {
+export function applyWindowCheck(item: CheckedDeadline, startDate: string, endDate: string): CheckedDeadline {
   if (item.due_date === null) return item;
 
   const windowStart = parseLocal(startDate);
@@ -105,6 +105,74 @@ export function flagWeekMismatch(items: CheckedDeadline[]): CheckedDeadline[] {
 }
 
 /**
+ * Flags items with no due_date as needs_review with a "Needs a date" note.
+ * Pure function — exported for unit tests.
+ */
+export function flagMissingDates(items: CheckedDeadline[]): CheckedDeadline[] {
+  const dateNote = "Needs a date - please check.";
+  return items.map((d) => {
+    if (d.due_date !== null) return d;
+    if (d.note?.includes(dateNote)) return { ...d, needs_review: true };
+    return {
+      ...d,
+      needs_review: true,
+      note: d.note ? `${d.note} ${dateNote}` : dateNote,
+    };
+  });
+}
+
+/**
+ * Flags weekly-rule items as needs_review when any syllabus item has an exact date.
+ * Pure function — exported for unit tests.
+ */
+export function flagExactDatesConflict(items: CheckedDeadline[]): CheckedDeadline[] {
+  const hasSyllabusDate = items.some(
+    (d) => d.source === "syllabus" && d.due_date !== null
+  );
+  if (!hasSyllabusDate) return items;
+  const reviewNote =
+    "Date from your weekly rule - this syllabus also lists exact dates, please check.";
+  return items.map((d) =>
+    d.source === "weekly-rule" && !d.needs_review
+      ? { ...d, needs_review: true, note: d.note ? `${d.note} ${reviewNote}` : reviewNote }
+      : d
+  );
+}
+
+/**
+ * Pure guardrails pipeline: window check → weekly rule → exact-dates conflict
+ * → week-mismatch → missing-dates fallback.
+ *
+ * Exported so tests can exercise the full ordering without hitting the network.
+ */
+export function runGuardrails(
+  deadlines: CheckedDeadline[],
+  warnings: string[],
+  options: ProcessOptions
+): { deadlines: CheckedDeadline[]; warnings: string[] } {
+  const { startDate, endDate, dueWeekday, dueTime } = options;
+
+  const windowChecked = deadlines.map((d) =>
+    applyWindowCheck(d, startDate, endDate)
+  );
+
+  const rule: WeeklyRule = { startDate, endDate, dueWeekday, dueTime };
+  let withDates = applyWeeklyRule(windowChecked, rule);
+
+  withDates = flagExactDatesConflict(withDates);
+
+  const mismatchWarning = checkWeekMismatch(withDates, startDate, endDate);
+  if (mismatchWarning) {
+    warnings.push(mismatchWarning);
+    withDates = flagWeekMismatch(withDates);
+  }
+
+  const final = flagMissingDates(withDates);
+
+  return { deadlines: final, warnings };
+}
+
+/**
  * Full pipeline: extract deadlines from syllabus text, apply the student's
  * weekly due rule, check for a week-count mismatch, and mark weekly-rule
  * items needs_review when the mismatch check fires.
@@ -119,61 +187,12 @@ export async function processSyllabus(
   syllabusText: string,
   options: ProcessOptions
 ): Promise<ProcessResult> {
-  const { startDate, endDate, dueWeekday, dueTime } = options;
+  const { startDate } = options;
 
   // Derive year from the course start date, not today.
   const year = Number(startDate.slice(0, 4));
 
   const { deadlines: rawDeadlines, warnings } = await extractDeadlines(syllabusText, year);
 
-  // Apply course-window year-shifting to every item that has a date.
-  const windowChecked = rawDeadlines.map((d) =>
-    applyWindowCheck(d, startDate, endDate)
-  );
-
-  const rule: WeeklyRule = { startDate, endDate, dueWeekday, dueTime };
-  let withDates = applyWeeklyRule(windowChecked, rule);
-
-  // If the syllabus itself contains exact dates, weekly-rule dates are unverified.
-  const hasSyllabusDate = withDates.some(
-    (d) => d.source === "syllabus" && d.due_date !== null
-  );
-  if (hasSyllabusDate) {
-    const reviewNote =
-      "Date from your weekly rule - this syllabus also lists exact dates, please check.";
-    withDates = withDates.map((d) =>
-      d.source === "weekly-rule" && !d.needs_review
-        ? { ...d, needs_review: true, note: d.note ? `${d.note} ${reviewNote}` : reviewNote }
-        : d
-    );
-  }
-
-  const mismatchWarning = checkWeekMismatch(withDates, startDate, endDate);
-  if (mismatchWarning) {
-    warnings.push(mismatchWarning);
-    withDates = flagWeekMismatch(withDates);
-  }
-
-  // Any item still without a due_date gets needs_review and a note.
-  const final = withDates.map((d) => {
-    if (d.due_date !== null) return d;
-    if (d.needs_review) {
-      // Already flagged — only add the "Needs a date" note if not already present.
-      const dateNote = "Needs a date - please check.";
-      if (d.note?.includes(dateNote)) return d;
-      return {
-        ...d,
-        needs_review: true,
-        note: d.note ? `${d.note} ${dateNote}` : dateNote,
-      };
-    }
-    const dateNote = "Needs a date - please check.";
-    return {
-      ...d,
-      needs_review: true,
-      note: d.note ? `${d.note} ${dateNote}` : dateNote,
-    };
-  });
-
-  return { deadlines: final, warnings };
+  return runGuardrails(rawDeadlines, warnings, options);
 }

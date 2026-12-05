@@ -57,6 +57,7 @@ export async function askGranite(
         messages,
         stream: true,
         keep_alive: "30m",
+        options: { temperature: 0, seed: 42 },
       };
       if (options?.jsonSchema) {
         body.format = options.jsonSchema;
@@ -145,6 +146,8 @@ export async function askGranite(
           model_id: process.env.WATSONX_MODEL_ID,
           project_id: process.env.WATSONX_PROJECT_ID,
           messages,
+          // UNTESTED
+          parameters: { decoding_method: "greedy" },
         }),
       }
     );

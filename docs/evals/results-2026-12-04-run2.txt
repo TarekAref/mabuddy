@@ -1,0 +1,70 @@
+
+============================================================
+Case: NET-125 (real syllabus, instructor names removed). No exact dates: work is listed by week; the student's rule is Sunday 11:59 PM; the syllabus shows 8 weeks for a 17-week course.
+============================================================
+
+Warnings from pipeline:
+  ⚠  1 date(s) suggested by AI were not found in the syllabus and have been cleared.
+  ⚠  Your syllabus lists 7 weeks but your course runs 17. Check your weekly schedule.
+  ✗ Type mismatch for "Course Entry Quiz": expected "quiz", got "exam"
+  ✗ Week mismatch for "NetAcad Final Exam": expected 8, got null
+  ✗ Week mismatch for "Blackboard Final Exam": expected 8, got null
+  ✗ Week mismatch for "Skills Final Exam": expected 8, got null
+
+Results:
+  Found:    12 / 12
+  AI-invented dates caught by check:   1
+  Wrong dates reaching student:        0
+  Unverified dates reaching student:   0
+  Wrong types: 1
+  Week-mismatch warning: ✓ present
+  Optional found: 0 / 1
+
+All extracted items (12):
+  [exam        ] Course Entry Quiz — no date ⚠
+  [exam        ] NetAcad Final Exam — 2026-12-16
+  [exam        ] Blackboard Final Exam — 2026-12-16
+  [exam        ] Skills Final Exam — 2026-12-16
+  [assignment  ] NetAcad Modules 1 and 5 — 2026-08-23 ⚠
+  [assignment  ] NetAcad Modules 2 and 3 — 2026-08-30 ⚠
+  [assignment  ] NetAcad Modules 4, 6 and 7 — 2026-09-06 ⚠
+  [assignment  ] NetAcad Modules 8 to 10 — 2026-09-13 ⚠
+  [assignment  ] NetAcad Module 11 — 2026-09-20 ⚠
+  [assignment  ] NetAcad Modules 12 to 14 — 2026-09-27 ⚠
+  [assignment  ] NetAcad Modules 15 to 17 — 2026-10-04 ⚠
+  [lab         ] Lab assignment (install Wireshark) — no date ⚠
+
+============================================================
+Case: PSYC 101 sample (fictional). Every deadline has an exact date.
+============================================================
+  ✗ Date mismatch for "Group presentation (day 1)": expected "2027-04-21", got "2027-04-25"
+
+Results:
+  Found:    11 / 12
+  Missed:   Group presentation (day 2)
+  AI-invented dates caught by check:   0
+  Wrong dates reaching student:        0
+  Unverified dates reaching student:   0
+
+All extracted items (12):
+  [other       ] Course intro. — 2027-01-24 ⚠
+  [quiz        ] Reading Quiz 1 — 2027-01-29
+  [quiz        ] Reading Quiz 2 — 2027-02-05
+  [paper       ] Research paper topic proposal — 2027-02-11
+  [quiz        ] Reading Quiz 3 — 2027-02-26
+  [exam        ] MIDTERM EXAM — 2027-03-03
+  [paper       ] Research paper outline and 5 sources — 2027-03-18
+  [quiz        ] Reading Quiz 4 — 2027-04-02
+  [paper       ] Research paper final draft — 2027-04-09
+  [presentation] Group presentations — 2027-04-25 ⚠
+  [quiz        ] Reading Quiz 5 — 2027-04-30
+  [exam        ] FINAL EXAM — 2027-05-10
+
+============================================================
+EVAL SUMMARY
+============================================================
+  NET-125: 12/12 (100%)  caught=1  wrong_reaching_student=0  unverified=0  wrong_type=1
+  PSYC 101 sample: 11/12 (92%)  caught=0  wrong_reaching_student=0  unverified=0  wrong_type=0
+
+  Total: 23/24  AI-invented caught=1  wrong_reaching_student=0  unverified_dates=0
+============================================================

@@ -32,8 +32,10 @@ transcripts (exported from Bob) are in `docs/bob-transcripts/`.
 | Nov 30 | HP | Code | Session 10: world layout + description | 0.596 | 160 tests |
 | Nov 30 | HP | Code | Session 11: draw the world, drop-in animation, accessibility | 1.31 | 165 tests |
 | Nov 30 | HP | Code | Session 12: islands unlock by blocks, boss landmarks (decision #6) | 1.36 | 186 tests |
+| Dec 3 | HP | Code | Session 13: syllabus input check, reasons on all flags, fairer eval matching, prompt rules, Node pin; then review fixes (mirror test, route type guard) | ? | 205 tests. Bob skipped the eval (needed Ollama), so we ran it by hand |
+| Dec 4 | HP | Code | Temperature 0 for Granite, remaining mirror tests replaced; review fix: runGuardrails keeps the guardrail order | ? | 206 tests. 4 eval runs: 67-100% found, 0 wrong dates reaching student every run |
 
-**Totals:** 16 sessions (15 with Bob), 186 automated tests, 2 eval cases.
+**Totals:** 18 sessions (17 with Bob), 206 automated tests, 2 eval cases.
 Bobcoins on the HP (10 sessions, Nov 23 - Nov 30): 16.70. Laptop sessions
 (Nov 18-19): 0.478 + 1.38 known; Sessions 3-5 coins still to read from
 Bob's task list on the laptop (the transcript export has no coin numbers). Usage read from Bob's task history on Dec 1.

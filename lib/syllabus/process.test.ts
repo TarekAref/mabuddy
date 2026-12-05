@@ -1,7 +1,13 @@
-import { describe, it, mock } from "node:test";
+import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { applyDateCheck } from "./date-check.ts";
-import { flagWeekMismatch } from "./process.ts";
+import {
+  flagWeekMismatch,
+  applyWindowCheck,
+  flagMissingDates,
+  flagExactDatesConflict,
+  runGuardrails,
+} from "./process.ts";
 import type { ExtractedDeadline } from "./types.ts";
 
 // --- Item 3: date-check appends to existing note ---
@@ -46,74 +52,8 @@ describe("applyDateCheck: note preservation", () => {
 });
 
 // --- Items 1 & 2: window-check and no-date fallback ---
-// We test these via the exported helpers by importing process.ts functions
-// directly — but processSyllabus calls askGranite (network), so we test the
-// pure logic by extracting/replicating the helper functions here.
-
-function parseLocal(iso: string): Date {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function toIso(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const da = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${da}`;
-}
 
 import type { CheckedDeadline } from "./types.ts";
-
-function applyWindowCheck(
-  item: CheckedDeadline,
-  startDate: string,
-  endDate: string
-): CheckedDeadline {
-  if (item.due_date === null) return item;
-
-  const windowStart = parseLocal(startDate);
-  const windowEnd = parseLocal(endDate);
-  windowStart.setDate(windowStart.getDate() - 14);
-  windowEnd.setDate(windowEnd.getDate() + 14);
-
-  const dateVal = parseLocal(item.due_date);
-  if (dateVal >= windowStart && dateVal <= windowEnd) return item;
-
-  const [, mmStr, ddStr] = item.due_date.split("-");
-  const mm = parseInt(mmStr, 10);
-  const dd = parseInt(ddStr, 10);
-
-  const startYear = parseLocal(startDate).getFullYear();
-  const endYear = parseLocal(endDate).getFullYear();
-
-  let shiftedDate: string | null = null;
-  for (let y = startYear - 1; y <= endYear + 1; y++) {
-    const candidate = new Date(y, mm - 1, dd);
-    if (candidate.getMonth() !== mm - 1 || candidate.getDate() !== dd) continue;
-    if (candidate >= windowStart && candidate <= windowEnd) {
-      shiftedDate = toIso(candidate);
-      break;
-    }
-  }
-
-  if (shiftedDate !== null) {
-    const yearNote = "Year set from your course dates";
-    return {
-      ...item,
-      due_date: shiftedDate,
-      note: item.note ? `${item.note} ${yearNote}` : yearNote,
-    };
-  }
-
-  return {
-    ...item,
-    due_date: null,
-    needs_review: true,
-    note: item.note
-      ? `${item.note} Date outside course window - please check.`
-      : "Date outside course window - please check.",
-  };
-}
 
 function makeItem(overrides: Partial<CheckedDeadline> = {}): CheckedDeadline {
   return {
@@ -186,38 +126,23 @@ describe("applyWindowCheck (item 1)", () => {
 });
 
 describe("no-date fallback (item 2)", () => {
-  // Simulate the final step in processSyllabus: items with no due_date
-  // should get needs_review=true and "Needs a date - please check." note.
-  function applyNoDateFallback(items: CheckedDeadline[]): CheckedDeadline[] {
-    return items.map((d) => {
-      if (d.due_date !== null) return d;
-      const dateNote = "Needs a date - please check.";
-      if (d.note?.includes(dateNote)) return d;
-      return {
-        ...d,
-        needs_review: true,
-        note: d.note ? `${d.note} ${dateNote}` : dateNote,
-      };
-    });
-  }
-
   it("sets needs_review and note on item without due_date", () => {
     const items = [makeItem({ due_date: null })];
-    const result = applyNoDateFallback(items);
+    const result = flagMissingDates(items);
     assert.equal(result[0].needs_review, true);
     assert.ok(result[0].note?.includes("Needs a date - please check."));
   });
 
   it("does not modify items that already have a due_date", () => {
     const items = [makeItem({ due_date: "2027-02-05" })];
-    const result = applyNoDateFallback(items);
+    const result = flagMissingDates(items);
     assert.equal(result[0].needs_review, false);
     assert.equal(result[0].note, null);
   });
 
   it("appends to existing note", () => {
     const items = [makeItem({ due_date: null, note: "by the 10% mark", needs_review: true })];
-    const result = applyNoDateFallback(items);
+    const result = flagMissingDates(items);
     assert.ok(result[0].note?.includes("by the 10% mark"));
     assert.ok(result[0].note?.includes("Needs a date - please check."));
   });
@@ -226,7 +151,7 @@ describe("no-date fallback (item 2)", () => {
     const items = [
       makeItem({ due_date: null, note: "Needs a date - please check.", needs_review: true }),
     ];
-    const result = applyNoDateFallback(items);
+    const result = flagMissingDates(items);
     // Should not duplicate
     const count = (result[0].note?.match(/Needs a date/g) ?? []).length;
     assert.equal(count, 1);
@@ -236,27 +161,12 @@ describe("no-date fallback (item 2)", () => {
 // --- Item 4: weekly-rule items are needs_review when syllabus has exact dates ---
 
 describe("hasSyllabusDate guard (weekly-rule needs_review)", () => {
-  // Replicate the guard logic from processSyllabus without calling the network.
-  function applyHasSyllabusDateGuard(items: CheckedDeadline[]): CheckedDeadline[] {
-    const hasSyllabusDate = items.some(
-      (d) => d.source === "syllabus" && d.due_date !== null
-    );
-    if (!hasSyllabusDate) return items;
-    const reviewNote =
-      "Date from your weekly rule - this syllabus also lists exact dates, please check.";
-    return items.map((d) =>
-      d.source === "weekly-rule" && !d.needs_review
-        ? { ...d, needs_review: true, note: d.note ? `${d.note} ${reviewNote}` : reviewNote }
-        : d
-    );
-  }
-
   it("marks weekly-rule items needs_review when a syllabus item has an exact date", () => {
     const items: CheckedDeadline[] = [
       makeItem({ source: "syllabus", due_date: "2027-04-21", title: "Group presentation (day 1)" }),
       makeItem({ source: "weekly-rule", due_date: "2027-04-25", title: "Group presentations", needs_review: false }),
     ];
-    const result = applyHasSyllabusDateGuard(items);
+    const result = flagExactDatesConflict(items);
     const weeklyItem = result.find((d) => d.source === "weekly-rule")!;
     assert.equal(weeklyItem.needs_review, true);
     assert.ok(weeklyItem.note?.includes("Date from your weekly rule"));
@@ -268,7 +178,7 @@ describe("hasSyllabusDate guard (weekly-rule needs_review)", () => {
       makeItem({ source: "syllabus", due_date: null, title: "Some item" }),
       makeItem({ source: "weekly-rule", due_date: "2027-04-25", title: "Weekly item", needs_review: false }),
     ];
-    const result = applyHasSyllabusDateGuard(items);
+    const result = flagExactDatesConflict(items);
     const weeklyItem = result.find((d) => d.source === "weekly-rule")!;
     assert.equal(weeklyItem.needs_review, false);
   });
@@ -278,7 +188,7 @@ describe("hasSyllabusDate guard (weekly-rule needs_review)", () => {
       makeItem({ source: "syllabus", due_date: "2027-02-05", title: "Quiz" }),
       makeItem({ source: "weekly-rule", due_date: "2027-02-08", title: "HW", note: "original", needs_review: false }),
     ];
-    const result = applyHasSyllabusDateGuard(items);
+    const result = flagExactDatesConflict(items);
     const weeklyItem = result.find((d) => d.source === "weekly-rule")!;
     assert.ok(weeklyItem.note?.includes("original"));
     assert.ok(weeklyItem.note?.includes("Date from your weekly rule"));
@@ -289,7 +199,7 @@ describe("hasSyllabusDate guard (weekly-rule needs_review)", () => {
       makeItem({ source: "syllabus", due_date: "2027-02-05", title: "Quiz" }),
       makeItem({ source: "weekly-rule", due_date: "2027-02-08", title: "HW", needs_review: true, note: "already flagged" }),
     ];
-    const result = applyHasSyllabusDateGuard(items);
+    const result = flagExactDatesConflict(items);
     const weeklyItem = result.find((d) => d.source === "weekly-rule")!;
     // needs_review stays true, but the new note is NOT appended again
     assert.equal(weeklyItem.note, "already flagged");
@@ -335,5 +245,36 @@ describe("mismatch note on weekly-rule items", () => {
     const result = flagWeekMismatch(items);
     assert.ok(result[0].note?.includes("prior note"), "original note preserved");
     assert.ok(result[0].note?.includes("doesn't match your course dates"), "mismatch note appended");
+  });
+});
+
+// --- runGuardrails: ordering — exact-dates note survives mismatch flag ---
+
+describe("runGuardrails: both guards fire — weekly-rule item keeps both notes", () => {
+  it("item gets exact-dates note then mismatch note when both guards fire", () => {
+    // Spring 2027: 17 weeks. week:20 → highest(20) - total(17) = 3 ≥ 1 → mismatch fires.
+    const START = "2027-01-18";
+    const END = "2027-05-14";
+    const opts = { startDate: START, endDate: END, dueWeekday: 4, dueTime: "23:59" };
+
+    // A syllabus item with an exact date triggers flagExactDatesConflict.
+    // A weekly-rule item with due_date already set and week:20 triggers checkWeekMismatch.
+    const deadlines: CheckedDeadline[] = [
+      makeItem({ source: "syllabus", due_date: "2027-04-21", title: "Presentation" }),
+      makeItem({
+        source: "weekly-rule",
+        due_date: "2027-04-25",
+        week: 20,
+        title: "HW",
+        needs_review: false,
+      }),
+    ];
+
+    const { deadlines: result } = runGuardrails(deadlines, [], opts);
+    const hw = result.find((d) => d.title === "HW")!;
+
+    assert.equal(hw.needs_review, true);
+    assert.ok(hw.note?.includes("also lists exact dates"), `missing exact-dates note; got: ${hw.note}`);
+    assert.ok(hw.note?.includes("doesn't match your course dates"), `missing mismatch note; got: ${hw.note}`);
   });
 });

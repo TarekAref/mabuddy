@@ -1,0 +1,74 @@
+
+============================================================
+Case: NET-125 (real syllabus, instructor names removed). No exact dates: work is listed by week; the student's rule is Sunday 11:59 PM; the syllabus shows 8 weeks for a 17-week course.
+============================================================
+
+Warnings from pipeline:
+  ⚠  1 date(s) suggested by AI were not found in the syllabus and have been cleared.
+  ⚠  Your syllabus lists 7 weeks but your course runs 17. Check your weekly schedule.
+  ✗ Type mismatch for "Course Entry Quiz": expected "quiz", got "exam"
+  ✗ Week mismatch for "NetAcad Final Exam": expected 8, got null
+  ✗ Week mismatch for "Blackboard Final Exam": expected 8, got null
+  ✗ Type mismatch for "Skills Final Exam": expected "exam", got "lab"
+  ✗ Week mismatch for "Skills Final Exam": expected 8, got null
+
+Results:
+  Found:    8 / 12
+  Missed:   NetAcad Modules 4, 6 and 7, NetAcad Modules 8 to 10, NetAcad Modules 12 to 14, NetAcad Modules 15 to 17
+  AI-invented dates caught by check:   1
+  Wrong dates reaching student:        0
+  Unverified dates reaching student:   0
+  Wrong types: 2
+  Week-mismatch warning: ✓ present
+  Optional found: 0 / 1
+
+All extracted items (18):
+  [exam        ] Course Entry Quiz — no date ⚠
+  [exam        ] NetAcad Final Exam — 2026-12-16
+  [exam        ] Blackboard Final Exam — 2026-12-16
+  [lab         ] Skills Final Exam — 2026-12-16
+  [assignment  ] NetAcad Module 1 and 5 readings — 2026-08-23 ⚠
+  [assignment  ] NetAcad Module 2 and 3 readings — 2026-08-30 ⚠
+  [assignment  ] NetAcad Module 4 readings — 2026-09-06 ⚠
+  [assignment  ] NetAcad Module 6 readings — 2026-09-06 ⚠
+  [assignment  ] NetAcad Module 7 readings — 2026-09-06 ⚠
+  [assignment  ] NetAcad Module 8 readings — 2026-09-13 ⚠
+  [assignment  ] NetAcad Module 10 readings — 2026-09-13 ⚠
+  [assignment  ] NetAcad Module 11 readings — 2026-09-20 ⚠
+  [assignment  ] NetAcad Module 12 readings — 2026-09-27 ⚠
+  [assignment  ] NetAcad Module 13 readings — 2026-09-27 ⚠
+  [assignment  ] NetAcad Module 14 readings — 2026-09-27 ⚠
+  [assignment  ] NetAcad Module 15 readings — 2026-10-04 ⚠
+  [assignment  ] NetAcad Module 17 readings — 2026-10-04 ⚠
+  [lab         ] Lab assignment: install Wireshark — no date ⚠
+
+============================================================
+Case: PSYC 101 sample (fictional). Every deadline has an exact date.
+============================================================
+  ✗ Date mismatch for "Group presentation (day 1)": expected "2027-04-21", got "2027-04-25"
+
+Results:
+  Found:    8 / 12
+  Missed:   Midterm exam, Research paper final draft, Group presentation (day 2), Final exam
+  AI-invented dates caught by check:   0
+  Wrong dates reaching student:        0
+  Unverified dates reaching student:   0
+
+All extracted items (8):
+  [quiz        ] Reading Quiz 1 — 2027-01-29
+  [quiz        ] Reading Quiz 2 — 2027-02-05
+  [quiz        ] Reading Quiz 3 — 2027-02-26
+  [quiz        ] Reading Quiz 4 — 2027-04-02
+  [quiz        ] Reading Quiz 5 — 2027-04-30
+  [paper       ] Research paper topic proposal — 2027-02-11
+  [paper       ] Research paper outline and 5 sources — 2027-03-18
+  [presentation] Group presentations — 2027-04-25 ⚠
+
+============================================================
+EVAL SUMMARY
+============================================================
+  NET-125: 8/12 (67%)  caught=1  wrong_reaching_student=0  unverified=0  wrong_type=2
+  PSYC 101 sample: 8/12 (67%)  caught=0  wrong_reaching_student=0  unverified=0  wrong_type=0
+
+  Total: 16/24  AI-invented caught=1  wrong_reaching_student=0  unverified_dates=0
+============================================================

@@ -7,6 +7,7 @@ import { chooseNextStep, type NextStepResult } from "@/lib/quests/next-step";
 import { completeStep } from "@/lib/quests/rewards";
 import { notNow, roughDay } from "@/lib/quests/rough-day";
 import type { Quest, Progress } from "@/lib/quests/types";
+import Steps from "@/app/components/Steps";
 
 type PageState =
   | { status: "loading" }
@@ -65,9 +66,6 @@ export default function TodayPage() {
   }
 
   // Determine empty-state kind.
-  const hasUnfinishedSteps = quests.some(
-    (q) => !q.done && q.steps.some((s) => !s.done)
-  );
   const allQuestsDone = quests.every((q) => q.done);
 
   function handleDone() {
@@ -111,73 +109,107 @@ export default function TodayPage() {
     });
   }
 
+  const secondaryBtn =
+    "px-4 py-2.5 rounded-xl ring-1 ring-slate-300 dark:ring-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2";
+
   // Empty-state: nothing to show right now.
   if (!next) {
     const emptyMsg = allQuestsDone
       ? "All done for now — great work!"
       : "Nothing right now — snoozed tasks come back later.";
     return (
-      <main className="max-w-2xl mx-auto p-8">
-        <h1 className="text-2xl font-semibold mb-6">Today</h1>
-        {/* roughDay with no step still shows its message */}
-        <p role="status" className="text-gray-700 dark:text-gray-300">
-          {msg ?? emptyMsg}
-        </p>
+      <main className="min-h-screen bg-gradient-to-b from-indigo-50 to-slate-50 dark:from-slate-950 dark:to-slate-950 dark:bg-slate-950">
+        <div className="max-w-2xl mx-auto px-4 py-10">
+          <Steps current={3} />
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-1">
+            Today
+          </h1>
+          <p className="text-slate-700 dark:text-slate-300 mb-8">One small step. That&apos;s all.</p>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6">
+            <p role="status" className="text-slate-700 dark:text-slate-300">
+              {msg ?? emptyMsg}
+            </p>
+          </div>
+        </div>
       </main>
     );
   }
 
   return (
-    <main className="max-w-2xl mx-auto p-8">
-      <h1 className="text-2xl font-semibold mb-6">Today</h1>
+    <main className="min-h-screen bg-gradient-to-b from-indigo-50 to-slate-50 dark:from-slate-950 dark:to-slate-950 dark:bg-slate-950">
+      <div className="max-w-2xl mx-auto px-4 py-10">
+        <Steps current={3} />
 
-      <div className="border border-gray-200 dark:border-gray-700 rounded p-6 flex flex-col gap-4">
-        <p className="text-lg font-medium">{next.step.title}</p>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-1">
+          Today
+        </h1>
+        <p className="text-slate-700 dark:text-slate-300 mb-8">One small step. That&apos;s all.</p>
 
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-gray-700 dark:text-gray-300">
-          <dt className="font-medium">For</dt>
-          <dd>{next.quest.title}</dd>
-          <dt className="font-medium">Due</dt>
-          <dd>{next.dueLabel}</dd>
-          <dt className="font-medium">Estimated time</dt>
-          <dd>{next.minutes} min</dd>
-        </dl>
+        {/* Step card — the main focus */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6 flex flex-col gap-4">
+          <p className="text-2xl font-bold text-slate-900 dark:text-white leading-snug">
+            {next.step.title}
+          </p>
 
-        <div className="flex gap-3 mt-2" role="group" aria-label="Step actions">
-          <button
-            type="button"
-            className="px-4 py-2 rounded bg-green-600 text-white text-sm font-medium hover:bg-green-700"
-            onClick={handleDone}
-          >
-            Done
-          </button>
-          <button
-            type="button"
-            className="px-4 py-2 rounded border border-gray-300 dark:border-gray-700 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
-            onClick={handleNotNow}
-          >
-            Not now
-          </button>
-          <button
-            type="button"
-            className="px-4 py-2 rounded border border-gray-300 dark:border-gray-700 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
-            onClick={handleRoughDay}
-          >
-            Rough day
-          </button>
-        </div>
+          <p className="text-slate-700 dark:text-slate-300">
+            For: <span className="font-semibold">{next.quest.title}</span>
+          </p>
 
-        <p role="status" aria-live="polite" className="text-sm font-medium text-gray-800 dark:text-gray-200 mt-1 min-h-[1.25rem]">
-          {msg ?? ""}
-          {blocksEarned !== null && blocksEarned > 0 && (
-            <>
-              {" "}
-              <Link href="/world" className="underline text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-200">
+          {/* Chips: due label + time */}
+          <div className="flex flex-wrap gap-2">
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+              {next.dueLabel}
+            </span>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+              ⏱ {next.minutes} min
+            </span>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex flex-wrap gap-3 mt-2" role="group" aria-label="Step actions">
+            <button
+              type="button"
+              className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              onClick={handleDone}
+            >
+              Done
+            </button>
+            <button
+              type="button"
+              className={secondaryBtn}
+              onClick={handleNotNow}
+            >
+              Not now
+            </button>
+            <button
+              type="button"
+              className={secondaryBtn}
+              onClick={handleRoughDay}
+            >
+              Rough day
+            </button>
+          </div>
+
+          {/* Status: blocks earned + world link */}
+          <p role="status" aria-live="polite" className="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1 min-h-[1.5rem] flex items-center gap-2 flex-wrap">
+            {msg && blocksEarned !== null && blocksEarned > 0 && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 text-xs font-semibold">
+                {msg}
+              </span>
+            )}
+            {msg && (blocksEarned === null || blocksEarned === 0) && (
+              <span>{msg}</span>
+            )}
+            {blocksEarned !== null && blocksEarned > 0 && (
+              <Link
+                href="/world"
+                className="underline text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 rounded"
+              >
                 See your world
               </Link>
-            </>
-          )}
-        </p>
+            )}
+          </p>
+        </div>
       </div>
     </main>
   );

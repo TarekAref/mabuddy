@@ -8,9 +8,17 @@ import { loadLastSeenBlocks, saveLastSeenBlocks } from "@/lib/store";
 // Island palette: fill color
 const ISLAND_COLORS: Record<string, number> = {
   meadow: 0x4ade80,  // green
-  beach:  0xfcd34d,  // sand/yellow
-  forest: 0x166534,  // dark green
-  snow:   0xbae6fd,  // pale blue
+  beach:  0xf59e0b,  // amber (stands out from sand edge)
+  forest: 0x15803d,  // dark green
+  snow:   0xe0f2fe,  // pale blue
+};
+
+// Darker stroke per tile per theme (1px border so tiles read as blocks)
+const TILE_STROKES: Record<string, number> = {
+  meadow: 0x16a34a,
+  beach:  0xd97706,
+  forest: 0x14532d,
+  snow:   0x93c5fd,
 };
 
 // Island display names
@@ -41,6 +49,10 @@ export default function PhaserCanvas({ layout }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const description = describeWorld(layout);
 
+  const totalIslands = layout.islands.length;
+  const canvasW = totalIslands * ISLAND_W + (totalIslands - 1) * ISLAND_GAP + 32;
+  const canvasH = ISLAND_H + LABEL_H + 32;
+
   useEffect(() => {
     let game: import("phaser").Game | undefined;
     let cancelled = false;
@@ -48,11 +60,6 @@ export default function PhaserCanvas({ layout }: Props) {
     async function boot() {
       const Phaser = (await import("phaser")).default;
       if (cancelled || !containerRef.current) return;
-
-      const totalIslands = layout.islands.length;
-      const canvasW = totalIslands * ISLAND_W + (totalIslands - 1) * ISLAND_GAP + 32;
-      // Extra height: label below each island + room for overflow text
-      const canvasH = ISLAND_H + LABEL_H + 32;
 
       const reducedMotion =
         typeof window !== "undefined" &&
@@ -67,7 +74,7 @@ export default function PhaserCanvas({ layout }: Props) {
         type: Phaser.AUTO,
         width: canvasW,
         height: canvasH,
-        backgroundColor: "#1a1a2e",
+        backgroundColor: "#bfdbfe",
         parent: containerRef.current,
         scale: {
           mode: Phaser.Scale.FIT,
@@ -87,20 +94,21 @@ export default function PhaserCanvas({ layout }: Props) {
               scene.add
                 .text(originX + ISLAND_W / 2, originY + ISLAND_H + 4, displayName, {
                   fontSize: "11px",
-                  color: island.locked ? "#6677aa" : "#ccddff",
+                  fontStyle: island.locked ? "normal" : "bold",
+                  color: island.locked ? "#334155" : "#1e293b",
                 })
                 .setOrigin(0.5, 0);
 
               if (island.locked) {
-                // Draw faint outline
+                // Locked island: white fill at 40%, 0x64748b outline
                 const rect = scene.add.rectangle(
                   originX + ISLAND_W / 2,
                   originY + ISLAND_H / 2,
                   ISLAND_W,
                   ISLAND_H,
                 );
-                rect.setStrokeStyle(1, 0x555577, 0.5);
-                rect.setFillStyle(0x222244, 0.3);
+                rect.setStrokeStyle(1, 0x64748b, 1);
+                rect.setFillStyle(0xffffff, 0.4);
 
                 // "Locked — N more blocks"
                 const unlocked = layout.islands.filter((i) => !i.locked);
@@ -113,7 +121,7 @@ export default function PhaserCanvas({ layout }: Props) {
                 scene.add
                   .text(originX + ISLAND_W / 2, originY + ISLAND_H / 2, lockedLabel, {
                     fontSize: "11px",
-                    color: "#6677aa",
+                    color: "#334155",
                     align: "center",
                     wordWrap: { width: ISLAND_W - 8 },
                   })
@@ -130,6 +138,7 @@ export default function PhaserCanvas({ layout }: Props) {
                 sandEdge.setStrokeStyle(0);
 
                 const fillColor = ISLAND_COLORS[island.theme] ?? 0x888888;
+                const strokeColor = TILE_STROKES[island.theme] ?? 0x555555;
 
                 island.tiles.forEach((tile) => {
                   const tileX = originX + tile.col * (TILE_SIZE + TILE_GAP);
@@ -144,6 +153,7 @@ export default function PhaserCanvas({ layout }: Props) {
                     TILE_SIZE,
                     fillColor,
                   );
+                  rect.setStrokeStyle(1, strokeColor, 1);
 
                   if (isNew && !reducedMotion) {
                     // Start above canvas, tween down
@@ -187,13 +197,13 @@ export default function PhaserCanvas({ layout }: Props) {
               }
             });
 
-            // Overflow label
+            // Overflow label — dark text on light background
             if (layout.overflow > 0) {
               scene.add.text(
                 canvasW / 2,
                 canvasH - 8,
                 `+${layout.overflow} more`,
-                { fontSize: "12px", color: "#aaaacc" },
+                { fontSize: "12px", color: "#1e293b" },
               ).setOrigin(0.5, 1);
             }
           },
@@ -208,17 +218,18 @@ export default function PhaserCanvas({ layout }: Props) {
       game?.destroy(true);
       game = undefined;
     };
-  }, [layout]);
+  }, [layout, canvasW, canvasH]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-4 flex flex-col gap-3">
       <div
         ref={containerRef}
         role="img"
         aria-label={description}
-        className="w-full max-w-3xl aspect-video"
+        style={{ aspectRatio: `${canvasW} / ${canvasH}` }}
+          className="w-full mx-auto"
       />
-      <p className="text-sm text-gray-700 dark:text-gray-300">{description}</p>
+      <p className="text-sm text-slate-700 dark:text-slate-300">{description}</p>
     </div>
   );
 }

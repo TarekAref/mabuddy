@@ -6,6 +6,7 @@ import { deadlines as sampleDeadlines } from "@/lib/sample-data";
 import type { CheckedDeadline } from "@/lib/syllabus/types";
 import { loadDeadlines, saveDeadlines, saveQuests } from "@/lib/store";
 import { questsFromDeadlines } from "@/lib/quests/from-deadlines";
+import Steps from "@/app/components/Steps";
 
 interface Result {
   deadlines: CheckedDeadline[];
@@ -47,6 +48,36 @@ function toChecked(d: (typeof sampleDeadlines)[number]): CheckedDeadline {
   };
 }
 
+/** Map deadline type to a Tailwind color name. */
+const TYPE_COLOR: Record<string, string> = {
+  exam: "rose",
+  quiz: "sky",
+  assignment: "indigo",
+  lab: "teal",
+  paper: "violet",
+  project: "amber",
+  presentation: "amber",
+  other: "slate",
+};
+
+function TypeChip({ type }: { type: string }) {
+  const color = TYPE_COLOR[type] ?? "slate";
+  // Tailwind safelist: bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200
+  //                    bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200
+  //                    bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200
+  //                    bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200
+  //                    bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200
+  //                    bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200
+  //                    bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-200
+  return (
+    <span
+      className={`text-xs font-semibold px-2 py-0.5 rounded-full bg-${color}-100 text-${color}-800 dark:bg-${color}-950 dark:text-${color}-200 capitalize`}
+    >
+      {type}
+    </span>
+  );
+}
+
 export default function ConfirmPage() {
   const router = useRouter();
   const [state, setState] = useState<PageState>({ status: "loading" });
@@ -86,6 +117,12 @@ export default function ConfirmPage() {
     : sampleDeadlines.map(toChecked);
   const warnings: string[] = result?.warnings ?? [];
 
+  // Summary counts
+  const totalCount = deadlines.length;
+  const needsCheckCount = deadlines.filter(
+    (d) => included[d.id] && d.needs_review
+  ).length;
+
   function setDate(id: string, value: string) {
     setState((prev) => {
       if (prev.status !== "ready") return prev;
@@ -116,107 +153,134 @@ export default function ConfirmPage() {
     }
   }
 
+  const inputDateClass =
+    "text-sm border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 outline-none";
+
   return (
-    <main className="max-w-3xl mx-auto p-8">
-      <h1 className="text-2xl font-semibold mb-2">Confirm deadlines</h1>
-      {!result && (
-        <p className="text-sm text-gray-500 dark:text-gray-300 mb-4">
-          No syllabus result found — showing sample data.
+    <main className="min-h-screen bg-gradient-to-b from-indigo-50 to-slate-50 dark:from-slate-950 dark:to-slate-950 dark:bg-slate-950 pb-24">
+      <div className="max-w-3xl mx-auto px-4 py-10">
+        <Steps current={2} />
+
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-1">
+          Check your deadlines
+        </h1>
+
+        {/* Summary line */}
+        <p className="text-slate-700 dark:text-slate-300 mb-4">
+          Found <span className="font-semibold">{totalCount}</span> deadline{totalCount !== 1 ? "s" : ""}
+          {needsCheckCount > 0 && (
+            <> · <span className="font-semibold">{needsCheckCount}</span> need{needsCheckCount !== 1 ? "" : "s"} your check</>
+          )}
         </p>
-      )}
 
-      {warnings.length > 0 && (
-        <section aria-label="Warnings" className="mb-6 flex flex-col gap-2">
-          {warnings.map((w, i) => (
-            <div
-              key={i}
-              role="alert"
-              className="text-sm text-yellow-900 dark:text-yellow-100 border border-yellow-400 dark:border-yellow-600 bg-yellow-50 dark:bg-yellow-950 rounded px-4 py-3"
-            >
-              {w}
-            </div>
-          ))}
-        </section>
-      )}
+        {!result && (
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+            No syllabus result found — showing sample data.
+          </p>
+        )}
 
-      <ul className="flex flex-col gap-4">
-        {deadlines.map((d) => {
-          const dateVal = dates[d.id] ?? "";
-          const reviewBadge = d.needs_review
-            ? dateVal === ""
-              ? "Needs a date"
-              : "Please check this date"
-            : null;
-
-          return (
-            <li key={d.id} className="border border-gray-200 dark:border-gray-700 rounded p-4">
-              <div className="flex flex-wrap items-start gap-3">
-                <label className="flex items-center gap-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    checked={included[d.id] ?? true}
-                    onChange={(e) => setIncluded(d.id, e.target.checked)}
-                    aria-label={`Include "${d.title}"`}
-                  />
-                  <span>{d.title}</span>
-                </label>
-
-                <span className="text-xs text-gray-500 dark:text-gray-300 self-center capitalize">{d.type}</span>
-
-                {d.week != null && (
-                  <span className="text-xs text-gray-500 dark:text-gray-300 self-center">Week {d.week}</span>
-                )}
-
-                {d.source === "weekly-rule" && (
-                  <span className="inline-block px-2 py-0.5 text-xs font-semibold border border-blue-400 text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950 rounded">
-                    Date from your weekly rule
-                  </span>
-                )}
+        {warnings.length > 0 && (
+          <section aria-label="Warnings" className="mb-6 flex flex-col gap-2">
+            {warnings.map((w, i) => (
+              <div
+                key={i}
+                role="alert"
+                className="text-sm text-amber-900 dark:text-amber-100 bg-amber-50 dark:bg-amber-950 ring-1 ring-amber-300 dark:ring-amber-700 rounded-xl px-4 py-3"
+              >
+                ⚠ {w}
               </div>
+            ))}
+          </section>
+        )}
 
-              <div className="mt-2">
-                <label
-                  htmlFor={`date-${d.id}`}
-                  className="block text-xs text-gray-600 dark:text-gray-300 mb-1"
-                >
-                  Due date
-                </label>
-                <input
-                  id={`date-${d.id}`}
-                  type="date"
-                  value={dateVal}
-                  onChange={(e) => setDate(d.id, e.target.value)}
-                  aria-label={`Due date for ${d.title}`}
-                  className="text-sm border border-gray-300 dark:border-gray-700 rounded p-1 dark:bg-gray-900 dark:text-gray-100"
-                />
-              </div>
+        <ul className="flex flex-col gap-4">
+          {deadlines.map((d) => {
+            const dateVal = dates[d.id] ?? "";
+            const reviewBadge = d.needs_review
+              ? dateVal === ""
+                ? "Needs a date"
+                : "Please check this date"
+              : null;
 
-              {reviewBadge !== null && (
-                <div className="mt-2">
-                  {d.note && (
-                    <p className="text-sm text-gray-700 dark:text-gray-300">{d.note}</p>
+            return (
+              <li
+                key={d.id}
+                className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6"
+              >
+                <div className="flex flex-wrap items-start gap-3 mb-3">
+                  <label className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={included[d.id] ?? true}
+                      onChange={(e) => setIncluded(d.id, e.target.checked)}
+                      aria-label={`Include "${d.title}"`}
+                      className="rounded"
+                    />
+                    <span className="font-semibold">{d.title}</span>
+                  </label>
+
+                  <TypeChip type={d.type} />
+
+                  {d.week != null && (
+                    <span className="text-xs text-slate-500 dark:text-slate-400 self-center">
+                      Week {d.week}
+                    </span>
                   )}
-                  <span className="inline-block mt-1 px-2 py-0.5 text-xs font-semibold border border-yellow-500 dark:border-yellow-600 text-yellow-800 dark:text-yellow-100 bg-yellow-50 dark:bg-yellow-950 rounded">
-                    {reviewBadge}
-                  </span>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
 
-      <div className="mt-8 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={handleSave}
-          className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded"
-        >
-          Save my deadlines
-        </button>
-        <p role="status" aria-live="polite" className="text-sm text-gray-700 dark:text-gray-300 min-h-[1.25rem]">
-          {saveMsg ?? ""}
-        </p>
+                  {d.source === "weekly-rule" && (
+                    <span className="inline-block px-2 py-0.5 text-xs font-semibold rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200">
+                      Date from your weekly rule
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-2">
+                  <label
+                    htmlFor={`date-${d.id}`}
+                    className="block text-xs text-slate-600 dark:text-slate-400 mb-1"
+                  >
+                    Due date
+                  </label>
+                  <input
+                    id={`date-${d.id}`}
+                    type="date"
+                    value={dateVal}
+                    onChange={(e) => setDate(d.id, e.target.value)}
+                    aria-label={`Due date for ${d.title}`}
+                    className={inputDateClass}
+                  />
+                </div>
+
+                {reviewBadge !== null && (
+                  <div className="mt-3">
+                    {d.note && (
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">{d.note}</p>
+                    )}
+                    <span className="inline-block px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                      {reviewBadge}
+                    </span>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* Sticky save bar */}
+      <div className="sticky bottom-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-4 py-3">
+        <div className="max-w-3xl mx-auto flex items-center gap-4">
+          <button
+            type="button"
+            onClick={handleSave}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 py-2.5 font-semibold text-sm transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+          >
+            Save my deadlines
+          </button>
+          <p role="status" aria-live="polite" className="text-sm text-slate-700 dark:text-slate-300 min-h-[1.25rem]">
+            {saveMsg ?? ""}
+          </p>
+        </div>
       </div>
     </main>
   );

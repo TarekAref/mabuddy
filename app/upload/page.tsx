@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { checkSyllabusInput } from "@/lib/syllabus/input-check";
+import Steps from "@/app/components/Steps";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -58,102 +59,141 @@ export default function UploadPage() {
     }
   }
 
+  const inputClass =
+    "block w-full text-sm border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 outline-none";
+
   return (
-    <main className="max-w-2xl mx-auto p-8">
-      <h1 className="text-2xl font-semibold mb-6">Upload your syllabus</h1>
+    <main className="min-h-screen bg-gradient-to-b from-indigo-50 to-slate-50 dark:from-slate-950 dark:to-slate-950 dark:bg-slate-950">
+      <div className="max-w-2xl mx-auto px-4 py-10">
+        <Steps current={1} />
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <div>
-          <label htmlFor="syllabus-text" className="block text-sm font-medium mb-1">
-            Paste syllabus text
-          </label>
-          <textarea
-            id="syllabus-text"
-            rows={10}
-            required
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 resize-y dark:bg-gray-900 dark:text-gray-100"
-            placeholder="Paste the full syllabus text here…"
-          />
+        {/* Hero */}
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-2">
+          Turn your syllabus into small steps
+        </h1>
+        <p className="text-slate-700 dark:text-slate-300 mb-8 leading-relaxed">
+          Paste your syllabus. MaBuddy finds every deadline, you check them, then
+          you build your world one small step at a time.
+        </p>
+
+        {/* Card */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            <div>
+              <label htmlFor="syllabus-text" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Paste syllabus text
+              </label>
+              <textarea
+                id="syllabus-text"
+                rows={10}
+                required
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                className={`${inputClass} min-h-64 resize-y`}
+                placeholder="Paste the full syllabus text here…"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <label htmlFor="start-date" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Course start date
+                </label>
+                <input
+                  id="start-date"
+                  type="date"
+                  required
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex-1">
+                <label htmlFor="end-date" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Course end date
+                </label>
+                <input
+                  id="end-date"
+                  type="date"
+                  required
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <label htmlFor="due-weekday" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Weekly due day
+                </label>
+                <select
+                  id="due-weekday"
+                  value={dueWeekday}
+                  onChange={(e) => setDueWeekday(e.target.value)}
+                  className={inputClass}
+                >
+                  {WEEKDAYS.map((day, i) => (
+                    <option key={day} value={i}>
+                      {day}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex-1">
+                <label htmlFor="due-time" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Due time
+                </label>
+                <input
+                  id="due-time"
+                  type="time"
+                  value={dueTime}
+                  onChange={(e) => setDueTime(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {error && (
+              <p
+                role="alert"
+                className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950 ring-1 ring-red-300 dark:ring-red-700 rounded-xl px-4 py-3"
+              >
+                ⚠ {error}
+              </p>
+            )}
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="submit"
+                disabled={loading}
+                aria-busy={loading}
+                className="self-start inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white rounded-xl px-5 py-2.5 font-semibold text-sm transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              >
+                {loading && (
+                  <svg
+                    aria-hidden="true"
+                    className="w-4 h-4 motion-safe:animate-spin"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                  </svg>
+                )}
+                {loading ? "Reading your syllabus…" : "Find my deadlines"}
+              </button>
+              {loading && (
+                <p className="text-sm text-slate-700 dark:text-slate-300">
+                  Granite is reading your syllabus on this computer. This can take a minute or two.
+                </p>
+              )}
+            </div>
+          </form>
         </div>
-
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex-1">
-            <label htmlFor="start-date" className="block text-sm font-medium mb-1">
-              Course start date
-            </label>
-            <input
-              id="start-date"
-              type="date"
-              required
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 dark:bg-gray-900 dark:text-gray-100"
-            />
-          </div>
-          <div className="flex-1">
-            <label htmlFor="end-date" className="block text-sm font-medium mb-1">
-              Course end date
-            </label>
-            <input
-              id="end-date"
-              type="date"
-              required
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 dark:bg-gray-900 dark:text-gray-100"
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex-1">
-            <label htmlFor="due-weekday" className="block text-sm font-medium mb-1">
-              Weekly due day
-            </label>
-            <select
-              id="due-weekday"
-              value={dueWeekday}
-              onChange={(e) => setDueWeekday(e.target.value)}
-              className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 dark:bg-gray-900 dark:text-gray-100"
-            >
-              {WEEKDAYS.map((day, i) => (
-                <option key={day} value={i}>
-                  {day}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex-1">
-            <label htmlFor="due-time" className="block text-sm font-medium mb-1">
-              Due time
-            </label>
-            <input
-              id="due-time"
-              type="time"
-              value={dueTime}
-              onChange={(e) => setDueTime(e.target.value)}
-              className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 dark:bg-gray-900 dark:text-gray-100"
-            />
-          </div>
-        </div>
-
-        {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-200 border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950 rounded p-3">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="self-start px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded"
-          aria-busy={loading}
-        >
-          {loading ? "Reading your syllabus…" : "Find my deadlines"}
-        </button>
-      </form>
+      </div>
     </main>
   );
 }

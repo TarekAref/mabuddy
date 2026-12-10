@@ -308,3 +308,34 @@ Keep the cancelled flag, cleanup and reduced-motion check.
 Stop when the pages build and npm test passes.
 List files changed in 5 lines or fewer.
 ```
+
+---
+
+# Bob prompts for UI polish (plan: docs/PLAN-UI-POLISH.md)
+
+## Session 15A: pages
+
+```
+/code
+Read AGENTS.md and docs/PLAN-UI-POLISH.md.
+Build the font fix, the design system and Part A only (Nav, Steps,
+Upload, Confirm, Today). Styling and presentational JSX only: no changes
+in lib/ and no changes to how data is loaded, saved or chosen. Keep every
+label, role, aria attribute and keyboard behavior. Every color gets a
+dark: partner. No new packages.
+Stop when npm test, npx tsc --noEmit and npm run build all pass; paste
+the last 3 lines of each. List files changed in 6 lines or fewer.
+```
+
+## Session 15B: world
+
+```
+/code
+Read AGENTS.md and docs/PLAN-UI-POLISH.md.
+Build Part B only: stat tiles, canvas wrapper with no blank bands, and
+the canvas colors in app/components/PhaserCanvas.tsx. No logic changes.
+Keep the drop-in animation, reduced-motion check, cancelled flag,
+cleanup, role="img" and its description.
+Stop when npm test, npx tsc --noEmit and npm run build all pass; paste
+the last 3 lines of each. List files changed in 4 lines or fewer.
+```

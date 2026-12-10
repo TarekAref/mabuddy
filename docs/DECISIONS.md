@@ -12,6 +12,8 @@ scope change, and written here once approved.
 | 4 | 2026-11-30 | If IBM Cloud access isn't fixed in time, record the demo locally with Granite via Ollama instead of a live website. | The challenge requires a working prototype and a video, not a live link. | Tarek |
 | 5 | 2026-11-30 | Data is kept in the browser (localStorage), no database. | Simple and enough for a demo; no student data leaves the device. | Tarek |
 | 6 | 2026-11-30 | World growth: a new island unlocks every 60 blocks (not per boss). Each boss defeated adds a landmark (tower, flag, ...) to the student's newest island. | Playtest: 112 blocks filled the Meadow and the rest became "+52 more"; with bosses at the end of term (finals), the world would stall for months. | Tarek |
+| 7 | 2026-12-07 | Bob outage (Dec 5-8): Session 14 (dark mode, island edges) waits for Bob until a cutoff instead of being written by hand; dropped if Bob stays down. | Bob stays the primary development tool. Bob returned Dec 8, so Session 14 ran as planned. | Tarek |
+| 8 | 2026-12-10 | UI polish before the video: two style-only Bob sessions (15A pages, 15B world) per docs/PLAN-UI-POLISH.md, no logic changes, safety tag demo-safe-v1, hard stop 10 PM. Recording moves to Fri morning, publish by Fri noon (deadline 3 PM). | The working product looked like a prototype; first impressions matter to students and judges. | Tarek |
 
 ## Earlier design decisions (for the project page)
 

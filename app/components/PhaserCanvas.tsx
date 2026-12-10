@@ -119,6 +119,16 @@ export default function PhaserCanvas({ layout }: Props) {
                   })
                   .setOrigin(0.5, 0.5);
               } else {
+                // Sandy edge: rounded rect 4 px larger on every side, drawn before tiles
+                const sandEdge = scene.add.rectangle(
+                  originX + ISLAND_W / 2,
+                  originY + ISLAND_H / 2,
+                  ISLAND_W + 8,
+                  ISLAND_H + 8,
+                  0xE8D5A3,
+                );
+                sandEdge.setStrokeStyle(0);
+
                 const fillColor = ISLAND_COLORS[island.theme] ?? 0x888888;
 
                 island.tiles.forEach((tile) => {
@@ -208,7 +218,7 @@ export default function PhaserCanvas({ layout }: Props) {
         aria-label={description}
         className="w-full max-w-3xl aspect-video"
       />
-      <p className="text-sm text-gray-700">{description}</p>
+      <p className="text-sm text-gray-700 dark:text-gray-300">{description}</p>
     </div>
   );
 }

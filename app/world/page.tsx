@@ -33,20 +33,28 @@ export default function WorldPage() {
     setState({ status: "ready", progress, nextBoss: findNextBoss(quests) });
   }, []);
 
-  if (state.status === "loading") return null;
+  // Memoize so the Phaser game is not recreated on unrelated re-renders.
+  // Must run before the early return to satisfy Rules of Hooks.
+  const blocks = state.status === "ready" ? state.progress.blocks : undefined;
+  const bossesDefeated =
+    state.status === "ready" ? state.progress.bosses_defeated : undefined;
+  const layout = useMemo(
+    () =>
+      blocks === undefined || bossesDefeated === undefined
+        ? null
+        : worldLayout(blocks, bossesDefeated),
+    [blocks, bossesDefeated],
+  );
+
+  if (state.status === "loading" || layout === null) return null;
 
   const { progress, nextBoss } = state;
-  // Memoize so the Phaser game is not recreated on unrelated re-renders.
-  const layout = useMemo(
-    () => worldLayout(progress.blocks, progress.bosses_defeated),
-    [progress.blocks, progress.bosses_defeated],
-  );
 
   return (
     <main className="max-w-3xl mx-auto p-8">
       <h1 className="text-2xl font-semibold mb-6">Your world</h1>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-gray-700 mb-8">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-gray-700 dark:text-gray-300 mb-8">
         <dt className="font-medium">Blocks earned</dt>
         <dd>{progress.blocks}</dd>
         <dt className="font-medium">Quests completed</dt>

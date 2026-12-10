@@ -73,7 +73,7 @@ export default function UploadPage() {
             required
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className="block w-full text-sm border border-gray-300 rounded p-2 resize-y"
+            className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 resize-y dark:bg-gray-900 dark:text-gray-100"
             placeholder="Paste the full syllabus text here…"
           />
         </div>
@@ -89,7 +89,7 @@ export default function UploadPage() {
               required
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="block w-full text-sm border border-gray-300 rounded p-2"
+              className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 dark:bg-gray-900 dark:text-gray-100"
             />
           </div>
           <div className="flex-1">
@@ -102,7 +102,7 @@ export default function UploadPage() {
               required
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="block w-full text-sm border border-gray-300 rounded p-2"
+              className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 dark:bg-gray-900 dark:text-gray-100"
             />
           </div>
         </div>
@@ -116,7 +116,7 @@ export default function UploadPage() {
               id="due-weekday"
               value={dueWeekday}
               onChange={(e) => setDueWeekday(e.target.value)}
-              className="block w-full text-sm border border-gray-300 rounded p-2"
+              className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 dark:bg-gray-900 dark:text-gray-100"
             >
               {WEEKDAYS.map((day, i) => (
                 <option key={day} value={i}>
@@ -134,13 +134,13 @@ export default function UploadPage() {
               type="time"
               value={dueTime}
               onChange={(e) => setDueTime(e.target.value)}
-              className="block w-full text-sm border border-gray-300 rounded p-2"
+              className="block w-full text-sm border border-gray-300 dark:border-gray-700 rounded p-2 dark:bg-gray-900 dark:text-gray-100"
             />
           </div>
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-red-700 border border-red-300 bg-red-50 rounded p-3">
+          <p role="alert" className="text-sm text-red-700 dark:text-red-200 border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950 rounded p-3">
             {error}
           </p>
         )}

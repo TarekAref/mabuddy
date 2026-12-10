@@ -120,7 +120,7 @@ export default function ConfirmPage() {
     <main className="max-w-3xl mx-auto p-8">
       <h1 className="text-2xl font-semibold mb-2">Confirm deadlines</h1>
       {!result && (
-        <p className="text-sm text-gray-500 mb-4">
+        <p className="text-sm text-gray-500 dark:text-gray-300 mb-4">
           No syllabus result found — showing sample data.
         </p>
       )}
@@ -131,7 +131,7 @@ export default function ConfirmPage() {
             <div
               key={i}
               role="alert"
-              className="text-sm text-yellow-900 border border-yellow-400 bg-yellow-50 rounded px-4 py-3"
+              className="text-sm text-yellow-900 dark:text-yellow-100 border border-yellow-400 dark:border-yellow-600 bg-yellow-50 dark:bg-yellow-950 rounded px-4 py-3"
             >
               {w}
             </div>
@@ -149,7 +149,7 @@ export default function ConfirmPage() {
             : null;
 
           return (
-            <li key={d.id} className="border border-gray-200 rounded p-4">
+            <li key={d.id} className="border border-gray-200 dark:border-gray-700 rounded p-4">
               <div className="flex flex-wrap items-start gap-3">
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <input
@@ -161,14 +161,14 @@ export default function ConfirmPage() {
                   <span>{d.title}</span>
                 </label>
 
-                <span className="text-xs text-gray-500 self-center capitalize">{d.type}</span>
+                <span className="text-xs text-gray-500 dark:text-gray-300 self-center capitalize">{d.type}</span>
 
                 {d.week != null && (
-                  <span className="text-xs text-gray-500 self-center">Week {d.week}</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-300 self-center">Week {d.week}</span>
                 )}
 
                 {d.source === "weekly-rule" && (
-                  <span className="inline-block px-2 py-0.5 text-xs font-semibold border border-blue-400 text-blue-800 bg-blue-50 rounded">
+                  <span className="inline-block px-2 py-0.5 text-xs font-semibold border border-blue-400 text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950 rounded">
                     Date from your weekly rule
                   </span>
                 )}
@@ -177,7 +177,7 @@ export default function ConfirmPage() {
               <div className="mt-2">
                 <label
                   htmlFor={`date-${d.id}`}
-                  className="block text-xs text-gray-600 mb-1"
+                  className="block text-xs text-gray-600 dark:text-gray-300 mb-1"
                 >
                   Due date
                 </label>
@@ -187,16 +187,16 @@ export default function ConfirmPage() {
                   value={dateVal}
                   onChange={(e) => setDate(d.id, e.target.value)}
                   aria-label={`Due date for ${d.title}`}
-                  className="text-sm border border-gray-300 rounded p-1"
+                  className="text-sm border border-gray-300 dark:border-gray-700 rounded p-1 dark:bg-gray-900 dark:text-gray-100"
                 />
               </div>
 
               {reviewBadge !== null && (
                 <div className="mt-2">
                   {d.note && (
-                    <p className="text-sm text-gray-700">{d.note}</p>
+                    <p className="text-sm text-gray-700 dark:text-gray-300">{d.note}</p>
                   )}
-                  <span className="inline-block mt-1 px-2 py-0.5 text-xs font-semibold border border-yellow-500 text-yellow-800 bg-yellow-50 rounded">
+                  <span className="inline-block mt-1 px-2 py-0.5 text-xs font-semibold border border-yellow-500 dark:border-yellow-600 text-yellow-800 dark:text-yellow-100 bg-yellow-50 dark:bg-yellow-950 rounded">
                     {reviewBadge}
                   </span>
                 </div>
@@ -214,7 +214,7 @@ export default function ConfirmPage() {
         >
           Save my deadlines
         </button>
-        <p role="status" aria-live="polite" className="text-sm text-gray-700 min-h-[1.25rem]">
+        <p role="status" aria-live="polite" className="text-sm text-gray-700 dark:text-gray-300 min-h-[1.25rem]">
           {saveMsg ?? ""}
         </p>
       </div>

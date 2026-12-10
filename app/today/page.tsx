@@ -120,7 +120,7 @@ export default function TodayPage() {
       <main className="max-w-2xl mx-auto p-8">
         <h1 className="text-2xl font-semibold mb-6">Today</h1>
         {/* roughDay with no step still shows its message */}
-        <p role="status" className="text-gray-700">
+        <p role="status" className="text-gray-700 dark:text-gray-300">
           {msg ?? emptyMsg}
         </p>
       </main>
@@ -131,10 +131,10 @@ export default function TodayPage() {
     <main className="max-w-2xl mx-auto p-8">
       <h1 className="text-2xl font-semibold mb-6">Today</h1>
 
-      <div className="border border-gray-200 rounded p-6 flex flex-col gap-4">
+      <div className="border border-gray-200 dark:border-gray-700 rounded p-6 flex flex-col gap-4">
         <p className="text-lg font-medium">{next.step.title}</p>
 
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-gray-700">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-gray-700 dark:text-gray-300">
           <dt className="font-medium">For</dt>
           <dd>{next.quest.title}</dd>
           <dt className="font-medium">Due</dt>
@@ -153,26 +153,26 @@ export default function TodayPage() {
           </button>
           <button
             type="button"
-            className="px-4 py-2 rounded border border-gray-300 text-sm font-medium hover:bg-gray-100"
+            className="px-4 py-2 rounded border border-gray-300 dark:border-gray-700 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
             onClick={handleNotNow}
           >
             Not now
           </button>
           <button
             type="button"
-            className="px-4 py-2 rounded border border-gray-300 text-sm font-medium hover:bg-gray-100"
+            className="px-4 py-2 rounded border border-gray-300 dark:border-gray-700 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
             onClick={handleRoughDay}
           >
             Rough day
           </button>
         </div>
 
-        <p role="status" aria-live="polite" className="text-sm font-medium text-gray-800 mt-1 min-h-[1.25rem]">
+        <p role="status" aria-live="polite" className="text-sm font-medium text-gray-800 dark:text-gray-200 mt-1 min-h-[1.25rem]">
           {msg ?? ""}
           {blocksEarned !== null && blocksEarned > 0 && (
             <>
               {" "}
-              <Link href="/world" className="underline text-blue-700 hover:text-blue-900">
+              <Link href="/world" className="underline text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-200">
                 See your world
               </Link>
             </>

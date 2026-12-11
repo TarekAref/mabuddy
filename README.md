@@ -1,26 +1,75 @@
 # MaBuddy
 
-MaBuddy (my buddy) is an AI mentor that turns a student's syllabus into quests in their own block
-world. Built for the IBM AI for Good Challenge with IBM Bob and IBM Granite.
+**Your semester, one small step at a time.**
 
-## Run it on your computer
+MaBuddy is an AI semester buddy for college students who struggle to stay on
+track. It turns a syllabus into confirmed deadlines, then into one small next
+step at a time, and every finished step builds a block world the student can
+watch grow.
 
-1. Install Node.js 20 or newer (https://nodejs.org).
-2. In this folder, run `npm install`.
-3. Copy `.env.example` to a new file named `.env.local` and fill in your
-   watsonx.ai values. Never share or commit `.env.local`.
-4. Run `npm run dev` and open http://localhost:3000.
+Built for the **IBM AI Builders Challenge (AI for Good · Education & Learning)**.
+Built with **IBM Bob** · Powered by **IBM Granite**.
 
-## Project files to know
+- Demo video (2:37): https://youtu.be/5xy2lGD3iP8
 
-| File | What it is |
+## How it works
+
+1. **Paste your syllabus** with your course dates and weekly due time.
+   IBM Granite 4 reads it locally (via Ollama), so it never leaves the computer.
+2. **Check your deadlines.** AI suggests, code decides: every date must appear
+   in the syllabus text, code sets the year, week numbers become dates by the
+   weekly rule, and anything unsure is flagged with a reason. The student
+   confirms before anything is saved.
+3. **Do one small step.** Today shows only the next step and its time. Rough
+   day offers the smallest step with a kind message. Nothing is ever "overdue".
+4. **Build your world.** Steps earn blocks; a new island unlocks every 60
+   blocks, and boss quests (exams, papers) add landmarks.
+
+## Run it
+
+Requires Node.js 24+ (see `.nvmrc`) and [Ollama](https://ollama.com).
+
+```bash
+ollama pull granite4          # IBM Granite 4, runs on CPU
+cp .env.example .env.local    # AI_PROVIDER=ollama is the default
+npm install
+npm run dev                   # open http://localhost:3000
+```
+
+```bash
+npm test                      # 206 unit tests (guardrails, quests, world)
+npm run eval                  # accuracy report against answer-keyed syllabi
+```
+
+## Code map
+
+| Path | What it is |
 |---|---|
-| `docs/SPEC.md` | What the demo does (Bob reads this first) |
-| `docs/BOB_PROMPTS.md` | Ready-to-copy prompts for your first Bob sessions |
-| `docs/BOB_LOG.md` | Log of each Bob session and Bobcoins used |
-| `docs/sample-syllabus.txt` | A made-up syllabus for testing |
-| `docs/sample-net125.json` | NET-125 placeholder data for the screens |
-| `AGENTS.md` | Rules Bob follows in this project |
-| `.bobignore` | Files Bob is not allowed to read (your secret keys) |
-| `.env.example` | Template for your secret settings |
-| `docs/LEARNING.md` | Your developer learning log |
+| `lib/granite.ts` | IBM Granite client (Ollama, streaming, JSON schema, temperature 0; watsonx branch) |
+| `lib/syllabus/` | Extraction plus the guardrail pipeline (`runGuardrails`) and its tests |
+| `lib/quests/` | Quest engine: next step, rewards, Rough day, Not now |
+| `lib/world/` | Block-world layout and screen-reader description |
+| `app/` | Next.js 16 pages: Upload, Confirm, Today, World; `/api/extract` |
+| `docs/evals/` | Answer keys and saved evaluation runs |
+
+## How IBM Bob was used
+
+IBM Bob was the primary development tool. Each feature started as a written
+plan, then one Bob task in Code mode with a clear "stop when" check, followed
+by a review whose findings went back to Bob as numbered fixes.
+
+- `docs/BOB_PROMPTS.md`: every prompt given to Bob
+- `docs/BOB_LOG.md`: session-by-session log and Bobcoins used
+- `docs/bob-transcripts/`: exported Bob task transcripts
+- `AGENTS.md` and `.bobignore`: project rules Bob follows; secrets Bob can't read
+- `docs/PLAN*.md`, `docs/DECISIONS.md`: plans and decisions behind each session
+
+## Results
+
+- 206 automated tests cover every guardrail.
+- Across 4 evaluation runs, Granite found 67–100% of deadlines per syllabus,
+  and **0 wrong dates reached a student**.
+
+## License
+
+Apache 2.0

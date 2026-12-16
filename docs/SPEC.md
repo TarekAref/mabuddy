@@ -59,3 +59,9 @@ and miss a schedule mismatch. So plain code (not AI) checks every answer:
 ## Out of scope for the demo
 Login, choosing majors or classes, internships, videos, phone app, 3D world,
 token trading, Roblox.
+
+## Update — Phase 5 (Dec 2026)
+After the challenge, MaBuddy is being built for real daily use, starting with
+Tarek's spring 2027 semester. Multiple courses, deadline editing, calendar
+export and a Blackboard calendar feed are now in scope: see
+`docs/PLAN-PHASE5.md`, which overrides "Out of scope" above where they differ.

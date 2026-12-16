@@ -14,6 +14,9 @@ scope change, and written here once approved.
 | 6 | 2026-11-30 | World growth: a new island unlocks every 60 blocks (not per boss). Each boss defeated adds a landmark (tower, flag, ...) to the student's newest island. | Playtest: 112 blocks filled the Meadow and the rest became "+52 more"; with bosses at the end of term (finals), the world would stall for months. | Tarek |
 | 7 | 2026-12-07 | Bob outage (Dec 5-8): Session 14 (dark mode, island edges) waits for Bob until a cutoff instead of being written by hand; dropped if Bob stays down. | Bob stays the primary development tool. Bob returned Dec 8, so Session 14 ran as planned. | Tarek |
 | 8 | 2026-12-10 | UI polish before the video: two style-only Bob sessions (15A pages, 15B world) per docs/PLAN-UI-POLISH.md, no logic changes, safety tag demo-safe-v1, hard stop 10 PM. Recording moves to Fri morning, publish by Fri noon (deadline 3 PM). | The working product looked like a prototype; first impressions matter to students and judges. | Tarek |
+| 9 | 2026-12-15 | After the challenge, development moves from IBM Bob to Claude Code. Rules in CLAUDE.md (imports AGENTS.md); the Bob prompts, log and transcripts stay as the challenge record. | Tarek's choice; Bob was required only for the challenge. | Tarek |
+| 10 | 2026-12-15 | Claude Haiku 5.5 as a cloud AI provider is deferred; Granite (local) stays the only provider for now. | Avoid paying per use before there's a need; revisit when speed becomes the main pain. | Tarek |
+| 11 | 2026-12-15 | Phase 5 Part 0 before Jan 7: multiple courses, deadline editing, .ics export, Blackboard calendar feed, backup. PDF upload and class-material checkpoints move to February. No Blackboard browser automation. | Ready for spring with the smallest reliable set; automation is fragile and may break school IT rules. | Tarek |
 
 ## Earlier design decisions (for the project page)
 

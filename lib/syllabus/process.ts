@@ -3,7 +3,7 @@ import { applyWeeklyRule, checkWeekMismatch } from "./weeks.ts";
 import type { WeeklyRule } from "./weeks.ts";
 import type { CheckedDeadline } from "./types.ts";
 
-export interface ProcessOptions extends WeeklyRule {}
+export type ProcessOptions = WeeklyRule;
 
 export interface ProcessResult {
   deadlines: CheckedDeadline[];

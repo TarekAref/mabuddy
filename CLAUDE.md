@@ -24,3 +24,17 @@ Claude Code reads this file automatically. The project rules live in AGENTS.md
 - Student data stays in the browser. A calendar-feed URL is a secret token:
   never log it or send it anywhere except the one server route that reads it.
 - When done, list files changed in 6 lines or fewer and suggest a commit message.
+
+## Feature review: think big, build small (decision #12)
+
+Before planning any new feature, answer these in the plan, briefly:
+1. Impact: which student problem does it solve, how often, how badly?
+   What gets worse if we skip it?
+2. Smallest version that delivers most of the value (one week or less).
+3. Efficient build: reuse existing logic, no new library unless it saves real
+   work, cheap to run (prefer static pages, little server or AI time).
+4. Scale and trust: does it still work for 1,000 students? Privacy, accuracy,
+   accessibility, and "AI suggests, code decides".
+5. Proof: how we will measure that it worked (a number we can show).
+6. Teach: one short "Developer note" for Tarek explaining the key idea.
+

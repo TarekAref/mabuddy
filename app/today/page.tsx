@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { loadQuests, saveQuests, loadProgress, saveProgress } from "@/lib/store";
+import { loadState, saveQuests, loadProgress, saveProgress } from "@/lib/store";
 import { chooseNextStep, type NextStepResult } from "@/lib/quests/next-step";
 import { completeStep } from "@/lib/quests/rewards";
 import { notNow, roughDay } from "@/lib/quests/rough-day";
@@ -20,6 +20,8 @@ type PageState =
       blocksEarned: number | null;
       /** Step pinned by roughDay until Done or Not now clears it. */
       pinnedStepId: string | null;
+      /** Course id → course name, for the course chip. */
+      courseNames: Record<string, string>;
     };
 
 export default function TodayPage() {
@@ -29,19 +31,21 @@ export default function TodayPage() {
   useEffect(() => {
     if (initRef.current) return;
     initRef.current = true;
+    const loaded = loadState();
     setState({
       status: "ready",
-      quests: loadQuests(),
+      quests: loaded.quests,
       progress: loadProgress(),
       msg: null,
       blocksEarned: null,
       pinnedStepId: null,
+      courseNames: Object.fromEntries(loaded.courses.map((c) => [c.id, c.name])),
     });
   }, []);
 
   if (state.status === "loading") return null;
 
-  const { quests, progress, msg, blocksEarned, pinnedStepId } = state;
+  const { quests, progress, msg, blocksEarned, pinnedStepId, courseNames } = state;
   const now = new Date();
 
   // Resolve what to show: pinned step (from roughDay) or the normal next step.
@@ -86,6 +90,7 @@ export default function TodayPage() {
       msg: `+${earned} block${earned !== 1 ? "s" : ""}`,
       blocksEarned: earned,
       pinnedStepId: null,
+      courseNames,
     });
   }
 
@@ -93,7 +98,7 @@ export default function TodayPage() {
     if (!next) return;
     const newQuests = notNow(quests, next.step.id, new Date());
     saveQuests(newQuests);
-    setState({ status: "ready", quests: newQuests, progress, msg: null, blocksEarned: null, pinnedStepId: null });
+    setState({ status: "ready", quests: newQuests, progress, msg: null, blocksEarned: null, pinnedStepId: null, courseNames });
   }
 
   function handleRoughDay() {
@@ -106,6 +111,7 @@ export default function TodayPage() {
       msg: result.message,
       blocksEarned: null,
       pinnedStepId: result.step?.id ?? null,
+      courseNames,
     });
   }
 
@@ -114,7 +120,9 @@ export default function TodayPage() {
 
   // Empty-state: nothing to show right now.
   if (!next) {
-    const emptyMsg = allQuestsDone
+    const emptyMsg = quests.length === 0
+      ? "No courses yet. Add a syllabus and your first step shows up here."
+      : allQuestsDone
       ? "All done for now — great work!"
       : "Nothing right now — snoozed tasks come back later.";
     return (
@@ -129,6 +137,14 @@ export default function TodayPage() {
             <p role="status" className="text-slate-700 dark:text-slate-300">
               {msg ?? emptyMsg}
             </p>
+            {quests.length === 0 && (
+              <Link
+                href="/upload"
+                className="inline-block mt-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 py-2.5 font-semibold text-sm focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              >
+                Add a syllabus
+              </Link>
+            )}
           </div>
         </div>
       </main>
@@ -155,8 +171,13 @@ export default function TodayPage() {
             For: <span className="font-semibold">{next.quest.title}</span>
           </p>
 
-          {/* Chips: due label + time */}
+          {/* Chips: course, due label, time */}
           <div className="flex flex-wrap gap-2">
+            {next.quest.courseId && courseNames[next.quest.courseId] && (
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+                {courseNames[next.quest.courseId]}
+              </span>
+            )}
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
               {next.dueLabel}
             </span>

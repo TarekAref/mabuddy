@@ -19,6 +19,8 @@ export interface Quest {
   is_boss: boolean;
   steps: Step[];
   done: boolean;
+  /** Course this quest belongs to (see lib/courses). */
+  courseId?: string;
 }
 
 export interface Progress {

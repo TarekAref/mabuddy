@@ -1,16 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deadlines as sampleDeadlines } from "@/lib/sample-data";
 import type { CheckedDeadline } from "@/lib/syllabus/types";
-import { loadDeadlines, saveDeadlines, saveQuests } from "@/lib/store";
-import { questsFromDeadlines } from "@/lib/quests/from-deadlines";
+import { loadState, saveState } from "@/lib/store";
+import { saveCourseItems } from "@/lib/courses/merge";
+import { findCourseByName, makeCourseId } from "@/lib/courses/ids";
+import type { Course } from "@/lib/courses/types";
 import Steps from "@/app/components/Steps";
 
 interface Result {
   deadlines: CheckedDeadline[];
   warnings: string[];
+  /** Course details typed on Upload. Missing in results saved before courses existed. */
+  course?: {
+    name: string;
+    startDate: string;
+    endDate: string;
+    dueWeekday: number;
+    dueTime: string;
+  };
 }
 
 type PageState =
@@ -34,19 +44,6 @@ function buildIncludedMap(deadlines: CheckedDeadline[]): Record<string, boolean>
   return map;
 }
 
-function toChecked(d: (typeof sampleDeadlines)[number]): CheckedDeadline {
-  return {
-    id: d.id,
-    title: d.title,
-    type: d.type as CheckedDeadline["type"],
-    due_date: d.due_date,
-    week: d.week,
-    weight_percent: d.weight_percent,
-    note: d.note,
-    needs_review: d.needs_review,
-    source: "syllabus" as const,
-  };
-}
 
 /** Map deadline type to a Tailwind color name. */
 const TYPE_COLOR: Record<string, string> = {
@@ -96,10 +93,7 @@ export default function ConfirmPage() {
       // ignore parse / access errors
     }
 
-    // If we have a sessionStorage result use that; otherwise load from store / sample
-    const deadlines: CheckedDeadline[] = result
-      ? result.deadlines
-      : loadDeadlines();
+    const deadlines: CheckedDeadline[] = result ? result.deadlines : [];
 
     setState({
       status: "ready",
@@ -112,10 +106,42 @@ export default function ConfirmPage() {
   if (state.status === "loading") return null;
 
   const { result, dates, included } = state;
-  const deadlines: CheckedDeadline[] = result
-    ? result.deadlines
-    : sampleDeadlines.map(toChecked);
-  const warnings: string[] = result?.warnings ?? [];
+
+  if (result === null) {
+    return (
+      <main className="min-h-screen bg-gradient-to-b from-indigo-50 to-slate-50 dark:from-slate-950 dark:to-slate-950 dark:bg-slate-950">
+        <div className="max-w-3xl mx-auto px-4 py-10">
+          <Steps current={2} />
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-4">
+            Check your deadlines
+          </h1>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6">
+            <p role="status" className="text-slate-700 dark:text-slate-300 mb-4">
+              Nothing to check right now. Add a syllabus first.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/upload"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 py-2.5 font-semibold text-sm focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              >
+                Add a syllabus
+              </Link>
+              <Link
+                href="/courses"
+                className="rounded-xl px-5 py-2.5 text-sm font-semibold ring-1 ring-slate-300 dark:ring-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              >
+                See your courses
+              </Link>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const deadlines: CheckedDeadline[] = result.deadlines;
+  const warnings: string[] = result.warnings ?? [];
+  const courseName = result.course?.name?.trim() || "My course";
 
   // Summary counts
   const totalCount = deadlines.length;
@@ -142,11 +168,19 @@ export default function ConfirmPage() {
       .filter((d) => included[d.id])
       .map((d) => ({ ...d, due_date: dates[d.id] || null }));
 
-    const quests = questsFromDeadlines(updated);
-
     try {
-      saveDeadlines(updated);
-      saveQuests(quests);
+      const current = loadState();
+      const existing = findCourseByName(courseName, current.courses);
+      const course: Course = {
+        id: existing?.id ?? makeCourseId(courseName, current.courses.map((c) => c.id)),
+        name: courseName,
+        startDate: result?.course?.startDate ?? existing?.startDate ?? "",
+        endDate: result?.course?.endDate ?? existing?.endDate ?? "",
+        dueWeekday: result?.course?.dueWeekday ?? existing?.dueWeekday ?? 0,
+        dueTime: result?.course?.dueTime ?? existing?.dueTime ?? "23:59",
+        createdAt: existing?.createdAt ?? new Date().toISOString(),
+      };
+      saveState(saveCourseItems(current, course, updated));
       router.push("/today");
     } catch {
       setSaveMsg("Could not save — please try again.");
@@ -164,6 +198,7 @@ export default function ConfirmPage() {
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-1">
           Check your deadlines
         </h1>
+        <p className="text-lg font-semibold text-indigo-700 dark:text-indigo-300 mb-2">{courseName}</p>
 
         {/* Summary line */}
         <p className="text-slate-700 dark:text-slate-300 mb-4">
@@ -173,11 +208,6 @@ export default function ConfirmPage() {
           )}
         </p>
 
-        {!result && (
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-            No syllabus result found — showing sample data.
-          </p>
-        )}
 
         {warnings.length > 0 && (
           <section aria-label="Warnings" className="mb-6 flex flex-col gap-2">

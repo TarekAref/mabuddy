@@ -17,6 +17,7 @@ scope change, and written here once approved.
 | 9 | 2026-12-15 | After the challenge, development moves from IBM Bob to Claude Code. Rules in CLAUDE.md (imports AGENTS.md); the Bob prompts, log and transcripts stay as the challenge record. | Tarek's choice; Bob was required only for the challenge. | Tarek |
 | 10 | 2026-12-15 | Claude Haiku 5.5 as a cloud AI provider is deferred; Granite (local) stays the only provider for now. | Avoid paying per use before there's a need; revisit when speed becomes the main pain. | Tarek |
 | 11 | 2026-12-15 | Phase 5 Part 0 before Jan 7: multiple courses, deadline editing, .ics export, Blackboard calendar feed, backup. PDF upload and class-material checkpoints move to February. No Blackboard browser automation. | Ready for spring with the smallest reliable set; automation is fragile and may break school IT rules. | Tarek |
+| 12 | 2026-12-19 | Every feature goes through a "think big" review before it is built: who it helps and how much, the smallest efficient way to build it, how it scales to many students, and how we will measure it. Each step also teaches the why (Developer notes). Checklist in CLAUDE.md. | Tarek wants real-world impact, not just features; challenge lesson: winners showed stakes, a live product and measured proof. | Tarek |
 
 ## Earlier design decisions (for the project page)
 

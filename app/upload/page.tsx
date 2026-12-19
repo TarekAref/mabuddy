@@ -10,6 +10,7 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 export default function UploadPage() {
   const router = useRouter();
 
+  const [courseName, setCourseName] = useState("");
   const [text, setText] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -21,6 +22,11 @@ export default function UploadPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (courseName.trim() === "") {
+      setError("Add a course name, for example \"NET-125 Introduction to Networks\".");
+      return;
+    }
 
     const inputError = checkSyllabusInput({ text, startDate, endDate });
     if (inputError) {
@@ -50,7 +56,19 @@ export default function UploadPage() {
         return;
       }
 
-      sessionStorage.setItem("mabuddy_result", JSON.stringify(data));
+      sessionStorage.setItem(
+        "mabuddy_result",
+        JSON.stringify({
+          ...data,
+          course: {
+            name: courseName.trim(),
+            startDate,
+            endDate,
+            dueWeekday: Number(dueWeekday),
+            dueTime,
+          },
+        })
+      );
       router.push("/confirm");
     } catch {
       setError("Could not reach the server. Please try again.");
@@ -79,6 +97,25 @@ export default function UploadPage() {
         {/* Card */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6">
           <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            <div>
+              <label htmlFor="course-name" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Course name
+              </label>
+              <input
+                id="course-name"
+                type="text"
+                required
+                value={courseName}
+                onChange={(e) => setCourseName(e.target.value)}
+                className={inputClass}
+                placeholder="e.g. NET-125 Introduction to Networks"
+                autoComplete="off"
+              />
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                Using a name you already added updates that course.
+              </p>
+            </div>
+
             <div>
               <label htmlFor="syllabus-text" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Paste syllabus text

@@ -12,7 +12,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { processSyllabus } from "../lib/syllabus/process.ts";
-import type { CheckedDeadline } from "../lib/syllabus/types.ts";
 import { matchOneToOne } from "../lib/syllabus/match.ts";
 
 const EVALS_DIR = join(process.cwd(), "docs", "evals");

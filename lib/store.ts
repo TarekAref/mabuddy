@@ -1,35 +1,17 @@
 "use client";
 
-import { deadlines as sampleDeadlines } from "@/lib/sample-data";
-import { questsFromDeadlines } from "@/lib/quests/from-deadlines";
 import type { CheckedDeadline } from "@/lib/syllabus/types";
 import type { Quest, Progress } from "@/lib/quests/types";
+import { migrate } from "@/lib/courses/migrate";
+import { SCHEMA_VERSION, type Course, type CourseState } from "@/lib/courses/types";
 
 // Storage keys
+const KEY_SCHEMA = "mabuddy_schema";
+const KEY_COURSES = "mabuddy_courses";
 const KEY_DEADLINES = "mabuddy_deadlines";
 const KEY_QUESTS = "mabuddy_quests";
 const KEY_PROGRESS = "mabuddy_progress";
 const KEY_LAST_SEEN_BLOCKS = "mabuddy_last_seen_blocks";
-
-// --- Fallback data ------------------------------------------------------------
-
-function fallbackDeadlines(): CheckedDeadline[] {
-  return sampleDeadlines.map((d) => ({
-    id: d.id,
-    title: d.title,
-    type: d.type as CheckedDeadline["type"],
-    due_date: d.due_date,
-    week: d.week,
-    weight_percent: d.weight_percent,
-    note: d.note,
-    needs_review: d.needs_review,
-    source: "syllabus" as const,
-  }));
-}
-
-function fallbackQuests(): Quest[] {
-  return questsFromDeadlines(fallbackDeadlines());
-}
 
 const DEFAULT_PROGRESS: Progress = {
   blocks: 0,
@@ -38,44 +20,62 @@ const DEFAULT_PROGRESS: Progress = {
   history: [],
 };
 
-// --- Deadlines ---------------------------------------------------------------
-
-export function loadDeadlines(): CheckedDeadline[] {
+function readJson<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(KEY_DEADLINES);
-    if (raw) return JSON.parse(raw) as CheckedDeadline[];
+    const raw = localStorage.getItem(key);
+    return raw === null ? null : (JSON.parse(raw) as T);
   } catch {
-    // ignore
+    return null;
   }
-  return fallbackDeadlines();
 }
 
-export function saveDeadlines(deadlines: CheckedDeadline[]): void {
+function writeJson(key: string, value: unknown): void {
   try {
-    localStorage.setItem(KEY_DEADLINES, JSON.stringify(deadlines));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // ignore — storage may be full or unavailable
   }
 }
 
-// --- Quests ------------------------------------------------------------------
+// --- Courses, deadlines and quests -------------------------------------------
 
-export function loadQuests(): Quest[] {
-  try {
-    const raw = localStorage.getItem(KEY_QUESTS);
-    if (raw) return JSON.parse(raw) as Quest[];
-  } catch {
-    // ignore
-  }
-  return fallbackQuests();
+/**
+ * Load all courses with their deadlines and quests. Data saved before courses
+ * existed is migrated once (see lib/courses/migrate.ts) and written back.
+ */
+export function loadState(): CourseState {
+  const schema = readJson<number>(KEY_SCHEMA);
+  const { state, changed } = migrate(
+    {
+      schema,
+      courses: readJson<Course[]>(KEY_COURSES),
+      deadlines: readJson<CheckedDeadline[]>(KEY_DEADLINES),
+      quests: readJson<Quest[]>(KEY_QUESTS),
+    },
+    new Date().toISOString()
+  );
+  if (changed) saveState(state);
+  return state;
 }
 
+export function saveState(state: CourseState): void {
+  writeJson(KEY_COURSES, state.courses);
+  writeJson(KEY_DEADLINES, state.deadlines);
+  writeJson(KEY_QUESTS, state.quests);
+  writeJson(KEY_SCHEMA, SCHEMA_VERSION);
+}
+
+export function loadCourses(): Course[] {
+  return loadState().courses;
+}
+
+export function loadQuests(): Quest[] {
+  return loadState().quests;
+}
+
+/** Save quests only (used by Today after Done / Not now / Rough day). */
 export function saveQuests(quests: Quest[]): void {
-  try {
-    localStorage.setItem(KEY_QUESTS, JSON.stringify(quests));
-  } catch {
-    // ignore
-  }
+  writeJson(KEY_QUESTS, quests);
 }
 
 // --- Progress ----------------------------------------------------------------

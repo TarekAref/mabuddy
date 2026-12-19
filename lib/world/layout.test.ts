@@ -4,7 +4,7 @@ import { worldLayout } from "./layout.ts";
 
 describe("worldLayout: 0 blocks", () => {
   it("produces 2 islands: unlocked Meadow + locked Beach", () => {
-    const { islands, overflow } = worldLayout(0, 0);
+    const { islands } = worldLayout(0, 0);
     assert.equal(islands.length, 2);
     assert.equal(islands[0].theme, "meadow");
     assert.equal(islands[0].locked, false);

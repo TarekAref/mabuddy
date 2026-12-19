@@ -82,6 +82,8 @@ export default function PhaserCanvas({ layout }: Props) {
         },
         scene: {
           create(this: Phaser.Scene) {
+            // Phaser passes the scene as `this`; a named alias keeps nested callbacks readable.
+            // eslint-disable-next-line @typescript-eslint/no-this-alias
             const scene = this;
             let blockIndex = 0; // cumulative tile index across all islands
 

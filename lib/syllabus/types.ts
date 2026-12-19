@@ -21,4 +21,6 @@ export interface CheckedDeadline extends ExtractedDeadline {
   id: string;
   needs_review: boolean;
   source: "syllabus" | "weekly-rule" | "student";
+  /** Set when the deadline is saved into a course (see lib/courses). */
+  courseId?: string;
 }

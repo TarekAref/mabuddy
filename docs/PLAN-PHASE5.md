@@ -92,6 +92,13 @@ for every syllabus, and Confirm overwrites all saved deadlines and quests.
   the "please check" flag with the note "Confirmed by your Blackboard
   calendar"; disagreement shows both dates and asks. The link is stored only
   in the browser and never logged.
+- Year-typo fix on Upload (found while testing Part A, Dec 18): when the course
+  end date is before the start date, the error offers a one-click fix, e.g.
+  "Did you mean May 10, 2027? [Use 2027]" (same month and day, next year after
+  the start). Upload page only; no stored-data change. Pure helper in `lib/`
+  with a test.
+- Rename a course on the Courses page, so "My first course" from the
+  migration can get its real name.
 
 ## Part C — Backup and real syllabi  (detailed spec in week 3)
 - Backup: download all MaBuddy data as one JSON file; restore from it (with a

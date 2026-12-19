@@ -18,6 +18,7 @@ scope change, and written here once approved.
 | 10 | 2026-12-15 | Claude Haiku 5.5 as a cloud AI provider is deferred; Granite (local) stays the only provider for now. | Avoid paying per use before there's a need; revisit when speed becomes the main pain. | Tarek |
 | 11 | 2026-12-15 | Phase 5 Part 0 before Jan 7: multiple courses, deadline editing, .ics export, Blackboard calendar feed, backup. PDF upload and class-material checkpoints move to February. No Blackboard browser automation. | Ready for spring with the smallest reliable set; automation is fragile and may break school IT rules. | Tarek |
 | 12 | 2026-12-19 | Every feature goes through a "think big" review before it is built: who it helps and how much, the smallest efficient way to build it, how it scales to many students, and how we will measure it. Each step also teaches the why (Developer notes). Checklist in CLAUDE.md. | Tarek wants real-world impact, not just features; challenge lesson: winners showed stakes, a live product and measured proof. | Tarek |
+| 13 | 2026-12-19 | Part B stored-data additions approved: deadline source "calendar", optional `confirmedBy: "calendar"`, new browser-only key `mabuddy_calendar_feed` = { url, lastSyncedAt }. No migration (additions only). Part B is built by Claude Code (Sessions 17–19). | Needed for the school calendar feed; additions keep old data valid. Claude Code builds so Tarek learns the tool; Claude reviews. | Tarek |
 
 ## Earlier design decisions (for the project page)
 

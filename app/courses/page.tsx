@@ -89,7 +89,14 @@ export default function CoursesPage() {
                 key={course.id}
                 className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6"
               >
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{course.name}</h2>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+                  <Link
+                    href={`/course?id=${encodeURIComponent(course.id)}`}
+                    className="hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  >
+                    {course.name}
+                  </Link>
+                </h2>
                 <p className="text-sm text-slate-700 dark:text-slate-300">
                   {deadlineCount} deadline{deadlineCount === 1 ? "" : "s"}
                   {undated > 0 && <> · {undated} without a date</>}
@@ -104,7 +111,14 @@ export default function CoursesPage() {
                   )}
                 </p>
 
-                <div className="mt-4">
+                <div className="mt-4 flex flex-wrap gap-3 items-start">
+                  <Link
+                    href={`/course?id=${encodeURIComponent(course.id)}`}
+                    className={secondaryBtn}
+                    aria-label={`Edit deadlines for ${course.name}`}
+                  >
+                    {undated > 0 ? "Add dates" : "Edit deadlines"}
+                  </Link>
                   {confirmingId === course.id ? (
                     <div
                       role="group"

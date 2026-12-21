@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { CheckedDeadline } from "@/lib/syllabus/types";
 import { loadState, saveState } from "@/lib/store";
-import { saveCourseItems } from "@/lib/courses/merge";
+import { keepStudentDeadlines, saveCourseItems } from "@/lib/courses/merge";
+import { splitNote } from "@/lib/syllabus/notes";
 import { findCourseByName, makeCourseId } from "@/lib/courses/ids";
 import type { Course } from "@/lib/courses/types";
 import Steps from "@/app/components/Steps";
@@ -30,6 +31,8 @@ type PageState =
       result: Result | null;
       dates: Record<string, string>;
       included: Record<string, boolean>;
+      /** Existing course this syllabus replaces, and how many added deadlines stay. */
+      replacing: { name: string; kept: number } | null;
     };
 
 function buildDateMap(deadlines: CheckedDeadline[]): Record<string, string> {
@@ -94,18 +97,24 @@ export default function ConfirmPage() {
     }
 
     const deadlines: CheckedDeadline[] = result ? result.deadlines : [];
+    const current = loadState();
+    const existing = result?.course?.name ? findCourseByName(result.course.name, current.courses) : undefined;
+    const replacing = existing
+      ? { name: existing.name, kept: keepStudentDeadlines(current, existing.id, []).count }
+      : null;
 
     setState({
       status: "ready",
       result,
       dates: buildDateMap(deadlines),
       included: buildIncludedMap(deadlines),
+      replacing,
     });
   }, []);
 
   if (state.status === "loading") return null;
 
-  const { result, dates, included } = state;
+  const { result, dates, included, replacing } = state;
 
   if (result === null) {
     return (
@@ -180,7 +189,9 @@ export default function ConfirmPage() {
         dueTime: result?.course?.dueTime ?? existing?.dueTime ?? "23:59",
         createdAt: existing?.createdAt ?? new Date().toISOString(),
       };
-      saveState(saveCourseItems(current, course, updated));
+      // The student's own added deadlines survive a new syllabus for the same course.
+      const { deadlines: toSave } = keepStudentDeadlines(current, course.id, updated);
+      saveState(saveCourseItems(current, course, toSave));
       router.push("/today");
     } catch {
       setSaveMsg("Could not save — please try again.");
@@ -209,6 +220,13 @@ export default function ConfirmPage() {
         </p>
 
 
+        {replacing && replacing.kept > 0 && (
+          <p className="mb-4 text-sm text-indigo-900 dark:text-indigo-100 bg-indigo-50 dark:bg-indigo-950 ring-1 ring-indigo-200 dark:ring-indigo-800 rounded-xl px-4 py-3">
+            This replaces {replacing.name}&apos;s syllabus deadlines. Your {replacing.kept} added deadline
+            {replacing.kept === 1 ? "" : "s"} stay{replacing.kept === 1 ? "s" : ""}.
+          </p>
+        )}
+
         {warnings.length > 0 && (
           <section aria-label="Warnings" className="mb-6 flex flex-col gap-2">
             {warnings.map((w, i) => (
@@ -226,6 +244,7 @@ export default function ConfirmPage() {
         <ul className="flex flex-col gap-4">
           {deadlines.map((d) => {
             const dateVal = dates[d.id] ?? "";
+            const note = splitNote(d.note);
             const reviewBadge = d.needs_review
               ? dateVal === ""
                 ? "Needs a date"
@@ -281,14 +300,19 @@ export default function ConfirmPage() {
                   />
                 </div>
 
-                {reviewBadge !== null && (
-                  <div className="mt-3">
-                    {d.note && (
-                      <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">{d.note}</p>
+                {(reviewBadge !== null || note.description || note.warnings.length > 0) && (
+                  <div className="mt-3 flex flex-col gap-1 items-start">
+                    {note.description && (
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{note.description}</p>
                     )}
-                    <span className="inline-block px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                      {reviewBadge}
-                    </span>
+                    {note.warnings.map((w, i) => (
+                      <p key={i} className="text-sm text-amber-800 dark:text-amber-300">⚠ {w}</p>
+                    ))}
+                    {reviewBadge !== null && (
+                      <span className="inline-block px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                        {reviewBadge}
+                      </span>
+                    )}
                   </div>
                 )}
               </li>

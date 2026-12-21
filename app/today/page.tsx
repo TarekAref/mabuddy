@@ -8,6 +8,32 @@ import { completeStep } from "@/lib/quests/rewards";
 import { notNow, roughDay } from "@/lib/quests/rough-day";
 import type { Quest, Progress } from "@/lib/quests/types";
 import Steps from "@/app/components/Steps";
+import { undatedBanners, type UndatedBanner } from "@/lib/courses/summary";
+
+/** "NOS 130 has 8 deadlines without a date. Add dates →", one line per course. */
+function UndatedBannerList({ banners }: { banners: UndatedBanner[] }) {
+  if (banners.length === 0) return null;
+  return (
+    <section
+      aria-label="Deadlines without a date"
+      className="bg-amber-50 dark:bg-amber-950 ring-1 ring-amber-300 dark:ring-amber-700 rounded-2xl p-4 mb-4"
+    >
+      <ul className="flex flex-col gap-1">
+        {banners.map((b) => (
+          <li key={b.courseId} className="text-sm text-amber-900 dark:text-amber-100">
+            {b.name} has {b.count} deadline{b.count === 1 ? "" : "s"} without a date.{" "}
+            <Link
+              href={`/course?id=${encodeURIComponent(b.courseId)}`}
+              className="font-semibold underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              Add dates →
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 type PageState =
   | { status: "loading" }
@@ -22,6 +48,8 @@ type PageState =
       pinnedStepId: string | null;
       /** Course id → course name, for the course chip. */
       courseNames: Record<string, string>;
+      /** Courses with undated deadlines, for the banner. */
+      banners: UndatedBanner[];
     };
 
 export default function TodayPage() {
@@ -40,12 +68,13 @@ export default function TodayPage() {
       blocksEarned: null,
       pinnedStepId: null,
       courseNames: Object.fromEntries(loaded.courses.map((c) => [c.id, c.name])),
+      banners: undatedBanners(loaded),
     });
   }, []);
 
   if (state.status === "loading") return null;
 
-  const { quests, progress, msg, blocksEarned, pinnedStepId, courseNames } = state;
+  const { quests, progress, msg, blocksEarned, pinnedStepId, courseNames, banners } = state;
   const now = new Date();
 
   // Resolve what to show: pinned step (from roughDay) or the normal next step.
@@ -91,6 +120,7 @@ export default function TodayPage() {
       blocksEarned: earned,
       pinnedStepId: null,
       courseNames,
+      banners,
     });
   }
 
@@ -98,7 +128,7 @@ export default function TodayPage() {
     if (!next) return;
     const newQuests = notNow(quests, next.step.id, new Date());
     saveQuests(newQuests);
-    setState({ status: "ready", quests: newQuests, progress, msg: null, blocksEarned: null, pinnedStepId: null, courseNames });
+    setState({ status: "ready", quests: newQuests, progress, msg: null, blocksEarned: null, pinnedStepId: null, courseNames, banners });
   }
 
   function handleRoughDay() {
@@ -112,6 +142,7 @@ export default function TodayPage() {
       blocksEarned: null,
       pinnedStepId: result.step?.id ?? null,
       courseNames,
+      banners,
     });
   }
 
@@ -133,6 +164,7 @@ export default function TodayPage() {
             Today
           </h1>
           <p className="text-slate-700 dark:text-slate-300 mb-8">One small step. That&apos;s all.</p>
+          <UndatedBannerList banners={banners} />
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6">
             <p role="status" className="text-slate-700 dark:text-slate-300">
               {msg ?? emptyMsg}
@@ -160,6 +192,7 @@ export default function TodayPage() {
           Today
         </h1>
         <p className="text-slate-700 dark:text-slate-300 mb-8">One small step. That&apos;s all.</p>
+        <UndatedBannerList banners={banners} />
 
         {/* Step card — the main focus */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 p-6 flex flex-col gap-4">

@@ -7,6 +7,20 @@ export interface CourseSummary {
   undated: number;
 }
 
+export interface UndatedBanner {
+  courseId: string;
+  name: string;
+  count: number;
+}
+
+/** Courses with deadlines that have no date, for the banner on Today. */
+export function undatedBanners(state: CourseState): UndatedBanner[] {
+  // `today` does not affect the undated count, so any date works here.
+  return courseSummaries(state, "0000-01-01")
+    .filter((s) => s.undated > 0)
+    .map((s) => ({ courseId: s.course.id, name: s.course.name, count: s.undated }));
+}
+
 /** One line of facts per course for the Courses page. `today` is YYYY-MM-DD. */
 export function courseSummaries(state: CourseState, today: string): CourseSummary[] {
   return state.courses.map((course) => {

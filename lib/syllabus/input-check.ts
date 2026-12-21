@@ -18,6 +18,27 @@ const DATE_PATTERN =
   /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{1,2}\/\d{1,2}\b/i;
 
 /**
+ * Year typo on the course dates: when the end date is not after the start
+ * date, the same month and day in a later year (up to start year + 1) that
+ * falls after the start date. Null when the dates are fine or no year fixes it.
+ * Example: start 2027-01-07, end 2026-05-10 → "2027-05-10".
+ */
+export function suggestEndYear(startDate: string, endDate: string): string | null {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const s = iso.exec(startDate);
+  const e = iso.exec(endDate);
+  if (!s || !e || endDate > startDate) return null;
+  const startYear = Number(s[1]);
+  for (let y = startYear; y <= startYear + 1; y++) {
+    const candidate = `${y}-${e[2]}-${e[3]}`;
+    const d = new Date(y, Number(e[2]) - 1, Number(e[3]));
+    if (d.getMonth() !== Number(e[2]) - 1) continue; // Feb 29 in a non-leap year
+    if (candidate > startDate) return candidate;
+  }
+  return null;
+}
+
+/**
  * Returns an error message string when the input is not suitable,
  * or null when everything looks OK. Checks are evaluated in order;
  * the first failing check wins.

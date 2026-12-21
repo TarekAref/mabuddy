@@ -4,11 +4,17 @@ import { questsFromDeadlines } from "../quests/from-deadlines.ts";
 import { namespaceId } from "./ids.ts";
 import type { Course, CourseState } from "./types.ts";
 
-/** Copy step progress from an earlier version of the same quest (same step id and title). */
+/**
+ * Copy step progress from an earlier version of the same quest. Same type:
+ * the steps come from the same template, so match by step id only (a title
+ * edit renames "Do: <title>" but it is the same step). Type changed: the steps
+ * are different, so match only when both step id and title are the same.
+ */
 function keepProgress(fresh: Quest, old: Quest | undefined): Quest {
   if (!old) return fresh;
+  const sameType = old.type === fresh.type;
   const steps = fresh.steps.map((s) => {
-    const prev = old.steps.find((o) => o.id === s.id && o.title === s.title);
+    const prev = old.steps.find((o) => o.id === s.id && (sameType || o.title === s.title));
     return prev ? { ...s, done: prev.done, skipped_until: prev.skipped_until } : s;
   });
   return { ...fresh, steps, done: steps.length > 0 && steps.every((s) => s.done) };
@@ -45,6 +51,20 @@ export function saveCourseItems(
     deadlines: [...state.deadlines.filter((d) => d.courseId !== course.id), ...deadlines],
     quests: [...state.quests.filter((q) => q.courseId !== course.id), ...quests],
   };
+}
+
+/**
+ * Before a new syllabus replaces a course's deadlines, carry over the
+ * deadlines the student added (source "student"). They keep their ids, so
+ * saveCourseItems also keeps their quests' progress. `count` is how many.
+ */
+export function keepStudentDeadlines(
+  state: CourseState,
+  courseId: string,
+  confirmed: CheckedDeadline[]
+): { deadlines: CheckedDeadline[]; count: number } {
+  const added = state.deadlines.filter((d) => d.courseId === courseId && d.source === "student");
+  return { deadlines: [...confirmed, ...added], count: added.length };
 }
 
 /** Remove a course with its deadlines and quests. Blocks and history live elsewhere and stay. */

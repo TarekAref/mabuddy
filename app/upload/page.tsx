@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { checkSyllabusInput } from "@/lib/syllabus/input-check";
+import { checkSyllabusInput, suggestEndYear } from "@/lib/syllabus/input-check";
 import Steps from "@/app/components/Steps";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -75,6 +75,14 @@ export default function UploadPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  // Year typo on the end date: offer the fixed date next to the error.
+  const yearFix = error ? suggestEndYear(startDate, endDate) : null;
+
+  function formatLong(iso: string): string {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
   }
 
   const inputClass =
@@ -198,6 +206,21 @@ export default function UploadPage() {
                 className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950 ring-1 ring-red-300 dark:ring-red-700 rounded-xl px-4 py-3"
               >
                 ⚠ {error}
+                {yearFix && (
+                  <span className="flex flex-wrap items-center gap-3 mt-2">
+                    <span>Did you mean {formatLong(yearFix)}?</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEndDate(yearFix);
+                        setError(null);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 ring-1 ring-red-300 dark:ring-red-700 text-red-900 dark:text-red-100 font-semibold hover:bg-red-100 dark:hover:bg-red-900 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                    >
+                      Use {yearFix.slice(0, 4)}
+                    </button>
+                  </span>
+                )}
               </p>
             )}
 
